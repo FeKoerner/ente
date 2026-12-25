@@ -1,4 +1,5 @@
 import { navigationRailTopPadding } from "@/components/gallery/header-styles";
+import { GansIcon } from "@/components/GansIcon";
 import { SearchBar } from "@/components/SearchBar";
 import { EntePhotosIcon } from "@/components/sidebar/EnteAppIcon";
 import { Sidebar } from "@/components/sidebar/Sidebar";
@@ -7,6 +8,7 @@ import { uploadManager } from "@/services/upload-manager";
 import { Settings01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Box, Stack, Tooltip, useMediaQuery, useTheme } from "@mui/material";
+import { isDesktop } from "ente-base/app";
 import { TranslucentLoadingOverlay } from "ente-base/components/loaders";
 import { FocusVisibleButton } from "ente-base/components/mui/FocusVisibleButton";
 import { useModalVisibility } from "ente-base/components/utils/modal";
@@ -182,7 +184,11 @@ export const PhotosNavigationShell: React.FC<
                                 borderRadius: "8px",
                             }}
                         >
-                            <EntePhotosIcon size={30} />
+                            {isDesktop ? (
+                                <GansIcon size={30} />
+                            ) : (
+                                <EntePhotosIcon size={30} />
+                            )}
                         </FocusVisibleButton>
                         <NormalNavigationRail
                             navigation={navigation}
