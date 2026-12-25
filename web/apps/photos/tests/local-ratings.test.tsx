@@ -16,6 +16,7 @@ import {
 import {
     commonLocalMetadata,
     filterAndSortFiles,
+    invertRatingFilter,
     localMetadataChangeForKeyEvent,
     toggleRatingFilter,
     type LocalFlag,
@@ -155,6 +156,14 @@ test("choosing a rating to filter by can leave the others as they are", () => {
     expect(toggle([4], 1)).toEqual([1, 4]);
     expect(toggle([1, 4], 4)).toEqual([1]);
     expect(toggle([1], 0)).toEqual([0, 1]);
+});
+
+test("inverting the rating filter shows exactly the files it hid", () => {
+    expect(invertRatingFilter([5, 4])).toEqual([0, 1, 2, 3]);
+    expect(invertRatingFilter([0, 1, 2, 3])).toEqual([4, 5]);
+    expect(filter([5])).toEqual([2, 4]);
+    expect(filter(invertRatingFilter([5]))).toEqual([1, 3, 5]);
+    expect(filter(invertRatingFilter([5]), [1])).toEqual([1]);
 });
 
 const noFilters = { ratings: [], flags: [] };

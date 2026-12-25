@@ -212,6 +212,19 @@ test("filtering by a rating includes the higher ones", async () => {
     await expectFilter([]);
 });
 
+test("inverts the rating filter", async () => {
+    await expect(chip("Invert stars")).toBeDisabled();
+    await chip("3 stars").click();
+    await chip("Invert stars").click();
+    await expectFilter(["Unrated", "1", "2", "4", "5"]);
+    await expectRatings([5, 0]);
+    await chip("Invert stars").click();
+    await expectFilter(["3"]);
+    await expectRatings([3, 3]);
+    await page.getByRole("button", { name: "Clear filter" }).click();
+    await expectRatings([5, 3, 3, 0]);
+});
+
 test("filters, and selects only the matching photos", async () => {
     await chip("3 stars").click();
     await expectRatings([3, 3]);
