@@ -39,6 +39,7 @@ const metadata = new Map<number, LocalMetadata>([
     [3, { rating: 1, flag: 0 }],
     [4, { rating: 5, flag: 1 }],
 ]);
+const favorites = new Set([2, 3, 5]);
 const ids = (files: EnteFile[]) => files.map(({ id }) => id);
 
 /** Stands in for the database in the desktop app's main process. */
@@ -109,8 +110,20 @@ const shownRatings = () =>
             .map(([id, { rating }]) => [id, rating]),
     );
 
-const filter = (ratings: number[], flags: LocalFlag[] = []) =>
-    ids(filterAndSortFiles(files, metadata, { ratings, flags }, undefined));
+const filter = (
+    ratings: number[],
+    flags: LocalFlag[] = [],
+    favoritesOnly = false,
+) =>
+    ids(
+        filterAndSortFiles(
+            files,
+            metadata,
+            favorites,
+            { ratings, flags, favoritesOnly },
+            undefined,
+        ),
+    );
 
 test("filters by any of the chosen ratings, including unrated", () => {
     expect(filter([])).toEqual([1, 2, 3, 4, 5]);
@@ -166,20 +179,27 @@ test("inverting the rating filter shows exactly the files it hid", () => {
     expect(filter(invertRatingFilter([5]), [1])).toEqual([1]);
 });
 
-const noFilters = { ratings: [], flags: [] };
+test("the favorites filter combines with the others", () => {
+    expect(filter([], [], true)).toEqual([2, 3, 5]);
+    expect(filter([5], [], true)).toEqual([2]);
+    expect(filter([0, 1], [0], true)).toEqual([3, 5]);
+    expect(filter([], [1], true)).toEqual([]);
+});
+
+const noFilters = { ratings: [], flags: [], favoritesOnly: false };
 
 test("sorts by rating, retaining the order of files with equal ratings", () => {
     const sort = (files: EnteFile[], sort: "highest" | "lowest") =>
-        ids(filterAndSortFiles(files, metadata, noFilters, sort));
+        ids(filterAndSortFiles(files, metadata, favorites, noFilters, sort));
     expect(sort(files, "highest")).toEqual([2, 4, 3, 1, 5]);
     expect(sort(files, "lowest")).toEqual([1, 5, 3, 2, 4]);
     expect(sort(files.toReversed(), "highest")).toEqual([4, 2, 3, 5, 1]);
 });
 
 test("does nothing to the files unless there is a filter or sort", () => {
-    expect(filterAndSortFiles(files, metadata, noFilters, undefined)).toBe(
-        files,
-    );
+    expect(
+        filterAndSortFiles(files, metadata, favorites, noFilters, undefined),
+    ).toBe(files);
 });
 
 test("files have a rating or flag in common only if they all share it", () => {
@@ -310,7 +330,7 @@ test("including higher ratings is a saved choice that keeps the filter", async (
     await initLocalRatings(1);
     expect(localRatingsSnapshot().includeHigher).toBe(false);
 
-    const filters = { ratings: [3], flags: [] };
+    const filters = { ...noFilters, ratings: [3] };
     setLocalFilters(filters);
     await setIncludeHigherRatings(true);
     expect(storage.setHigherRatingsIncluded).toHaveBeenCalledWith(true);
@@ -328,7 +348,7 @@ test("including higher ratings is a saved choice that keeps the filter", async (
 
 test("logging out resets the filter", async () => {
     await initLocalRatings(1);
-    setLocalFilters({ ratings: [5], flags: [1] });
+    setLocalFilters({ ratings: [5], flags: [1], favoritesOnly: true });
     logoutLocalRatings();
     expect(localRatingsSnapshot().filters).toEqual(noFilters);
 });
@@ -339,7 +359,8 @@ test("native select all on a filtered view selects only matching files", () => {
         const visible = filterAndSortFiles(
             files,
             metadata,
-            { ratings: [0, 1], flags: [1, 0] },
+            favorites,
+            { ratings: [0, 1], flags: [1, 0], favoritesOnly: false },
             undefined,
         );
         const selection = useGallerySelection(visible, 1);

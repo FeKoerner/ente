@@ -34,12 +34,21 @@ export interface LocalFilters {
     ratings: readonly number[];
     /** The flags to show; empty to show all. */
     flags: readonly LocalFlag[];
+    /** Show only Ente's favorites. */
+    favoritesOnly: boolean;
 }
 
-export const noLocalFilters: LocalFilters = { ratings: [], flags: [] };
+export const noLocalFilters: LocalFilters = {
+    ratings: [],
+    flags: [],
+    favoritesOnly: false,
+};
 
-export const hasLocalFilters = ({ ratings, flags }: LocalFilters) =>
-    ratings.length > 0 || flags.length > 0;
+export const hasLocalFilters = ({
+    ratings,
+    flags,
+    favoritesOnly,
+}: LocalFilters) => ratings.length > 0 || flags.length > 0 || favoritesOnly;
 
 /**
  * The rating filter after switching one of its ratings on or off.
@@ -66,8 +75,8 @@ export const invertRatingFilter = (ratings: readonly number[]) =>
     allRatings.filter((r) => !ratings.includes(r));
 
 /**
- * Narrow files to those matching both the rating and the flag filter, and
- * optionally order them by rating.
+ * Narrow files to those matching all of the rating, flag and favorite
+ * filters, and optionally order them by rating.
  *
  * Files with the same rating retain their existing order, so the result is
  * deterministic for a given view.
@@ -75,17 +84,19 @@ export const invertRatingFilter = (ratings: readonly number[]) =>
 export const filterAndSortFiles = (
     files: EnteFile[],
     metadata: LocalMetadataByID,
+    favoriteFileIDs: ReadonlySet<number>,
     filters: LocalFilters,
     sort: RatingSort | undefined,
 ) => {
     const of = ({ id }: EnteFile) => metadata.get(id) ?? noLocalMetadata;
-    const { ratings, flags } = filters;
+    const { ratings, flags, favoritesOnly } = filters;
     const matching = hasLocalFilters(filters)
         ? files.filter((file) => {
               const { rating, flag } = of(file);
               return (
                   (!ratings.length || ratings.includes(rating)) &&
-                  (!flags.length || flags.includes(flag))
+                  (!flags.length || flags.includes(flag)) &&
+                  (!favoritesOnly || favoriteFileIDs.has(file.id))
               );
           })
         : files;
