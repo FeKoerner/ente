@@ -277,6 +277,26 @@ const markUploadedZipItem = (item: ZipItem, associatedItem?: ZipItem) =>
 
 const clearPendingUploads = () => ipcRenderer.invoke("clearPendingUploads");
 
+const localRatings = (
+    server: string,
+    userID: number,
+): Promise<[fileID: number, rating: number][]> =>
+    ipcRenderer.invoke("localRatings", server, userID);
+
+const setLocalRating = (
+    server: string,
+    userID: number,
+    fileIDs: number[],
+    rating: number,
+): Promise<void> =>
+    ipcRenderer.invoke("setLocalRating", server, userID, fileIDs, rating);
+
+const isLocalOrganizationVisible = (): Promise<boolean> =>
+    ipcRenderer.invoke("isLocalOrganizationVisible");
+
+const setLocalOrganizationVisible = (visible: boolean): Promise<void> =>
+    ipcRenderer.invoke("setLocalOrganizationVisible", visible);
+
 // contextBridge copies ArrayBuffers between processes; use stream:// for large data.
 contextBridge.exposeInMainWorld("electron", {
     appVersion,
@@ -348,4 +368,14 @@ contextBridge.exposeInMainWorld("electron", {
     markUploadedFile,
     markUploadedZipItem,
     clearPendingUploads,
+
+    // The renderer enables local organization only when this is present.
+    ...(process.platform == "darwin" && {
+        localOrganization: {
+            ratings: localRatings,
+            setRating: setLocalRating,
+            isVisible: isLocalOrganizationVisible,
+            setVisible: setLocalOrganizationVisible,
+        },
+    }),
 });

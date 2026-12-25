@@ -3,12 +3,25 @@ import type { FileListHeaderOrFooter } from "@/components/FileList";
 import { FileListWithViewer } from "@/components/FileListWithViewer";
 import { FixCreationTime } from "@/components/FixCreationTime";
 import { SelectedFileOptions } from "@/components/SelectedFileOptions";
+import { RatingBar } from "@/components/ratings/RatingBar";
+import {
+    localRatingsSnapshot,
+    setLocalRating,
+    useLocalRatingsSnapshot,
+} from "@/services/local-ratings";
+import { getSelectedFiles } from "@/utils/file";
 import { externalLink } from "@/utils/link";
+import {
+    filterAndSortByRating,
+    type LocalRatings,
+} from "@/utils/local-ratings";
 import { Box, Typography } from "@mui/material";
 import { SingleInputDialog } from "ente-base/components/SingleInputDialog";
+import log from "ente-base/log";
 import { ItemVisibility } from "ente-media/file-metadata";
 import { AssignPersonDialog } from "ente-new/photos/components/AssignPersonDialog";
 import { EditLocationDialog } from "ente-new/photos/components/EditLocationDialog";
+import { usePhotosAppContext } from "ente-new/photos/types/context";
 import { t } from "i18next";
 import type { GalleryMediaSource } from "../sections/types";
 import { useCollectionOperations } from "./use-collection-operations";
@@ -58,13 +71,38 @@ const GalleryMediaContent = ({
     library,
     operations,
     navigation,
-    source,
+    source: unratedSource,
     header,
     enableDateScrubber,
     onAddPhotos,
     suppressEmptyState,
     children,
 }: GalleryMediaProps) => {
+    const { showNotification } = usePhotosAppContext();
+    const localRatings = useLocalRatingsSnapshot();
+    const showRatings = localRatings.isReady && localRatings.isVisible;
+    const ratingFilter = showRatings ? localRatings.filter : noRatingFilter;
+    const ratingSort = showRatings ? localRatings.sort : undefined;
+    // Rating files in the viewer must not reorder or remove them under it.
+    const [viewerRatings, setViewerRatings] = useState<LocalRatings>();
+    const ratings = viewerRatings ?? localRatings.ratings;
+    const files = useMemo(
+        () =>
+            filterAndSortByRating(
+                unratedSource.files,
+                ratings,
+                ratingFilter,
+                ratingSort,
+            ),
+        [unratedSource.files, ratings, ratingFilter, ratingSort],
+    );
+    // Everything below, including selection, sees only the matching files.
+    const source = {
+        ...unratedSource,
+        files,
+        disableGrouping: unratedSource.disableGrouping || !!ratingSort,
+    };
+    const hasNoRatingMatches = !files.length && unratedSource.files.length > 0;
     const { selected, setSelected, clearSelection } = useGallerySelection(
         source.files,
         library.user?.id,
@@ -74,6 +112,7 @@ const GalleryMediaContent = ({
     const viewerOpen = useRef(false);
     const onSetOpenFileViewer = useCallback((open: boolean) => {
         viewerOpen.current = open;
+        setViewerRatings(open ? localRatingsSnapshot().ratings : undefined);
         setIsFileViewerOpen(open);
     }, []);
     useEffect(
@@ -116,11 +155,28 @@ const GalleryMediaContent = ({
             : source.activeCollectionSummary,
         barMode: source.mode ?? "albums",
     });
+    const handleSetRating = useCallback(
+        (fileIDs: number[], rating: number) =>
+            void setLocalRating(fileIDs, rating).catch((e: unknown) => {
+                log.error("Failed to save local rating", e);
+                showNotification({
+                    color: "critical",
+                    title: t("local_rating_save_failed"),
+                });
+            }),
+        [showNotification],
+    );
+    const handleRateSelected = (rating: number) =>
+        handleSetRating(
+            getSelectedFiles(selected, files).map(({ id }) => id),
+            rating,
+        );
     const selectAll = useSelectionShortcuts({
         source,
         userID: library.user?.id,
         setSelected,
         clearSelection,
+        onRate: showRatings ? handleRateSelected : undefined,
         disabled: operations.selectionDisabled || isFileViewerOpen,
     });
     const showSelectionBar =
@@ -214,11 +270,27 @@ const GalleryMediaContent = ({
                 </Box>
             )}
             {children?.(selected.count > 0)}
+            {showRatings && unratedSource.files.length > 0 && (
+                <RatingBar
+                    shownCount={files.length}
+                    totalCount={unratedSource.files.length}
+                    onSelectFiltered={selectAll}
+                />
+            )}
+            {hasNoRatingMatches && (
+                <Typography
+                    role="status"
+                    sx={{ textAlign: "center", color: "text.muted", py: 1.5 }}
+                >
+                    {t("no_rating_matches")}
+                </Typography>
+            )}
             <FileListWithViewer
                 {...operations}
                 {...source}
                 selected={selected}
                 setSelected={setSelected}
+                onSetRating={showRatings ? handleSetRating : undefined}
                 onContextMenuAction={onContextMenuAction}
                 onContextMenuOpenChange={setIsContextMenuOpen}
                 suppressSelectionUI={fileActions.suppressContextSelectionBar}
@@ -229,9 +301,9 @@ const GalleryMediaContent = ({
                 }
                 user={library.user}
                 header={header}
-                enableDateScrubber={enableDateScrubber}
+                enableDateScrubber={enableDateScrubber && !ratingSort}
                 onAddPhotos={onAddPhotos}
-                suppressEmptyState={suppressEmptyState}
+                suppressEmptyState={suppressEmptyState || hasNoRatingMatches}
                 footer={footer}
                 enableDownload
                 enableSelect
@@ -260,6 +332,8 @@ const GalleryMediaContent = ({
         </>
     );
 };
+const noRatingFilter: readonly number[] = [];
+
 const createAppDownloadFooter = (): FileListHeaderOrFooter => ({
     component: (
         <Typography

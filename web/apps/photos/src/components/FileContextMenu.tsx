@@ -1,4 +1,7 @@
+import { RatingStars } from "@/components/ratings/RatingStars";
+import { useLocalRatingsSnapshot } from "@/services/local-ratings";
 import type { FileContextAction } from "@/utils/file-actions";
+import { commonRating } from "@/utils/local-ratings";
 import {
     AddSquareIcon,
     ArrowRight02Icon,
@@ -18,7 +21,7 @@ import {
     ViewOffSlashIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { ListItemIcon, ListItemText } from "@mui/material";
+import { ListItemIcon, ListItemText, styled } from "@mui/material";
 import { ContextMenu, ContextMenuItem } from "ente-base/components/ContextMenu";
 import { t } from "i18next";
 import React, { memo, useCallback, useMemo } from "react";
@@ -34,6 +37,8 @@ interface FileContextMenuProps {
     onClose: () => void;
     actions: FileContextAction[];
     onAction: (action: FileContextAction) => void;
+    ratingFileIDs?: number[];
+    onSetRating?: (fileIDs: number[], rating: number) => void;
 }
 
 interface ActionConfig {
@@ -75,7 +80,16 @@ const actionConfigs: Record<FileContextAction, ActionConfig> = {
 };
 
 export const FileContextMenu: React.FC<FileContextMenuProps> = memo(
-    ({ open, anchorPosition, onClose, actions, onAction }) => {
+    ({
+        open,
+        anchorPosition,
+        onClose,
+        actions,
+        onAction,
+        ratingFileIDs,
+        onSetRating,
+    }) => {
+        const { ratings } = useLocalRatingsSnapshot();
         const handleActionClick = useCallback(
             (action: FileContextAction) => {
                 onClose();
@@ -124,6 +138,18 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = memo(
                     );
                 })}
 
+                {onSetRating && !!ratingFileIDs?.length && (
+                    <RatingRow>
+                        <RatingStars
+                            rating={commonRating(ratingFileIDs, ratings)}
+                            onChange={(rating) => {
+                                onClose();
+                                onSetRating(ratingFileIDs, rating);
+                            }}
+                        />
+                    </RatingRow>
+                )}
+
                 {destructiveActions.map((action) => {
                     const { label, Icon } = actionConfigs[action];
                     return (
@@ -143,5 +169,10 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = memo(
         );
     },
 );
+
+const RatingRow = styled("li")`
+    display: flex;
+    padding: 6px 13px;
+`;
 
 FileContextMenu.displayName = "FileContextMenu";

@@ -43,6 +43,12 @@ import {
     fsWriteFileViaBackup,
 } from "./services/fs";
 import { convertToJPEG, generateImageThumbnail } from "./services/image";
+import {
+    isLocalOrganizationVisible,
+    localRatings,
+    setLocalOrganizationVisible,
+    setLocalRating,
+} from "./services/local-metadata";
 import { logout } from "./services/logout";
 import {
     appLockConfigFromSafeStorage,
@@ -289,6 +295,31 @@ export const attachIPCHandlers = () => {
     );
 
     handle("clearPendingUploads", () => clearPendingUploads());
+
+    if (process.platform == "darwin") {
+        handle("localRatings", (_, server: unknown, userID: unknown) =>
+            localRatings(server, userID),
+        );
+
+        handle(
+            "setLocalRating",
+            (
+                _,
+                server: unknown,
+                userID: unknown,
+                fileIDs: unknown,
+                rating: unknown,
+            ) => setLocalRating(server, userID, fileIDs, rating),
+        );
+
+        handle("isLocalOrganizationVisible", () =>
+            isLocalOrganizationVisible(),
+        );
+
+        handle("setLocalOrganizationVisible", (_, visible: unknown) =>
+            setLocalOrganizationVisible(visible),
+        );
+    }
 };
 
 export const attachMainWindowIPCHandlers = (mainWindow: BrowserWindow) => {

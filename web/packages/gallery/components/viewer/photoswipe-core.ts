@@ -72,6 +72,8 @@ export interface FileViewerPhotoSwipeDelegate<
         action:
             "delete" | "toggle-archive" | "copy" | "toggle-fullscreen" | "help",
     ) => void;
+    // Number keys do nothing unless this is present.
+    setRating?: (file: EnteFile, rating: number) => void;
 }
 
 export interface FileViewerPhotoSwipeCoreOptions<
@@ -99,6 +101,8 @@ export interface FileViewerPhotoSwipeCoreOptions<
     onLikeClick: () => void;
     onDownload: (annotatedFile: T) => void;
     onMore: (buttonElement: HTMLElement) => void;
+    // Provides an element, shown along with the other controls, for a rating.
+    onInitRatingElement?: (element: HTMLElement) => void;
 }
 
 export const moreButtonID = "ente-pswp-more-button";
@@ -142,6 +146,7 @@ export class FileViewerPhotoSwipe<
         onLikeClick,
         onDownload,
         onMore,
+        onInitRatingElement,
     }: FileViewerPhotoSwipeCoreOptions<T>) {
         const useIslandLayout = appName == "photos" && !isPublicAlbum;
         const pswp = new PhotoSwipe({
@@ -1486,6 +1491,15 @@ export class FileViewerPhotoSwipe<
                 },
             });
 
+            if (onInitRatingElement) {
+                ui.registerElement({
+                    name: "rating",
+                    order: 32,
+                    appendTo: "root",
+                    onInit: onInitRatingElement,
+                });
+            }
+
             ui.registerElement({
                 name: "bottom-right-controls",
                 order: 31,
@@ -1712,6 +1726,17 @@ export class FileViewerPhotoSwipe<
                 const activeElement = document.activeElement;
                 if (activeElement instanceof HTMLElement) activeElement.blur();
                 pswpEvent.preventDefault();
+                return;
+            }
+
+            if (
+                delegate.setRating &&
+                !e.altKey &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                /^[0-5]$/.test(key)
+            ) {
+                if (!e.repeat) delegate.setRating(currentFile(), Number(key));
                 return;
             }
 
