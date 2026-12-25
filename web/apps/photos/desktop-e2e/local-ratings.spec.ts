@@ -125,9 +125,17 @@ test("sets up an account with photos", async ({ desktopPage }, testInfo) => {
 
 test("rates selected photos with number keys, without using the network", async () => {
     const requests: string[] = [];
+    let lastRequestTime = Date.now();
     page.on("request", (request) => {
-        if (/^https?:/.test(request.url())) requests.push(request.url());
+        if (!/^https?:/.test(request.url())) return;
+        requests.push(request.url());
+        lastRequestTime = Date.now();
     });
+    // Let the sync that follows the upload finish.
+    await expect
+        .poll(() => Date.now() - lastRequestTime, { timeout: 30_000 })
+        .toBeGreaterThan(3000);
+    requests.length = 0;
 
     await page.keyboard.press("2");
     await expectRatings([0, 0, 0, 0]);
@@ -337,6 +345,43 @@ test("filters by flag along with rating, and selects the matches", async () => {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Clear filter" }).click();
     await expect(thumbnails).toHaveCount(4);
+});
+
+test("filters by Ente's favorites along with rating", async () => {
+    const favorites = page.getByRole("button", {
+        name: "Favorites",
+        pressed: false,
+    });
+    await toggleSelection(0);
+    await toggleSelection(1);
+    await page
+        .getByRole("toolbar", { name: "2 selected" })
+        .getByRole("button", { name: "Favorite", exact: true })
+        .click();
+    await expect(page.getByRole("toolbar", { name: "selected" })).toBeHidden();
+
+    await favorites.click();
+    await expectRatings([1, 4]);
+    await chip("4 stars").click();
+    await expectRatings([4]);
+    await chip("4 stars").click();
+
+    // A photo that is no longer a favorite stays until the viewer is closed.
+    await thumbnails.first().click();
+    const viewer = page.locator(".pswp");
+    const counter = viewer.locator(".pswp__counter");
+    const unfavorite = viewer.locator("#pswp__icn-favorite-fill");
+    await expect(counter).toHaveText("1 / 2");
+    await expect(async () => {
+        await page.keyboard.press("l");
+        await expect(unfavorite).toBeHidden({ timeout: 2000 });
+    }).toPass();
+    await expect(counter).toHaveText("1 / 2");
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expectRatings([4]);
+    await page.getByRole("button", { name: "Clear filter" }).click();
+    await expectRatings([1, 4, 3, 0]);
 });
 
 test("flags in the viewer", async () => {

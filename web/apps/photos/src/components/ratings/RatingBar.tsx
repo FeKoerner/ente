@@ -57,6 +57,20 @@ export const RatingBar: React.FC<RatingBarProps> = ({
                 pb: 1,
             }}
         >
+            <Chip
+                size="small"
+                clickable
+                color={filters.favoritesOnly ? "primary" : "default"}
+                aria-pressed={filters.favoritesOnly}
+                icon={<RatingStar size={14} isFilled={false} />}
+                label={t("favorites")}
+                onClick={() =>
+                    setLocalFilters({
+                        ...filters,
+                        favoritesOnly: !filters.favoritesOnly,
+                    })
+                }
+            />
             <Stack
                 direction="row"
                 role="group"
