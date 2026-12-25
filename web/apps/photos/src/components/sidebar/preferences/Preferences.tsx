@@ -1,3 +1,7 @@
+import {
+    setLocalRatingsVisible,
+    useLocalRatingsSnapshot,
+} from "@/services/local-ratings";
 import ArrowOutwardRoundedIcon from "@mui/icons-material/ArrowOutwardRounded";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
@@ -32,6 +36,7 @@ import { isSxArray } from "ente-base/components/utils/sx";
 import { MenuComponent } from "ente-base/components/v2/MenuComponent";
 import { MenuGroupComponent } from "ente-base/components/v2/MenuGroupComponent";
 import { RowCard } from "ente-base/components/v2/RowCard";
+import { useBaseContext } from "ente-base/context";
 import { isHTTPErrorWithStatus } from "ente-base/http";
 import {
     getLocaleInUse,
@@ -119,6 +124,13 @@ export const Preferences: React.FC<PreferencesProps> = ({
             setMapErrorMessage(t("generic_error"));
         });
     }, [mapEnabled]);
+
+    const { onGenericError } = useBaseContext();
+    const localRatings = useLocalRatingsSnapshot();
+    const handleToggleLocalRatings = () =>
+        void setLocalRatingsVisible(!localRatings.isVisible).catch(
+            onGenericError,
+        );
 
     const hlsGenStatusSnapshot = useHLSGenerationStatusSnapshot();
     const isHLSGenerationEnabled = !!hlsGenStatusSnapshot?.enabled;
@@ -234,6 +246,27 @@ export const Preferences: React.FC<PreferencesProps> = ({
                         </Typography>
                     )}
                 </Stack>
+                {localRatings.isReady && (
+                    <Stack>
+                        <RowCard
+                            title={t("local_ratings")}
+                            endIcon={
+                                <EnteSwitch
+                                    checked={localRatings.isVisible}
+                                    onChange={handleToggleLocalRatings}
+                                    slotProps={{
+                                        input: {
+                                            "aria-label": t("local_ratings"),
+                                        },
+                                    }}
+                                />
+                            }
+                        />
+                        <RowButtonGroupHint>
+                            {t("local_ratings_hint")}
+                        </RowButtonGroupHint>
+                    </Stack>
+                )}
                 <RowCard title={t("advanced")} onClick={showAdvancedSettings} />
                 {isDesktop && (
                     <AppLockSettings

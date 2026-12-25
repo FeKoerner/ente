@@ -11,6 +11,7 @@ import {
 import { GalleryCornerControlsContext } from "@/components/gallery/navigation/PhotosNavigationContext";
 import type { GalleryBarMode } from "@/components/gallery/reducer";
 import { AlbumEmptyState } from "@/components/gallery/sections/albums/AlbumEmptyState";
+import { ThumbnailRating } from "@/components/ratings/RatingStars";
 import {
     selectedFavoriteCount as countSelectedFavorites,
     type SelectedState,
@@ -155,6 +156,8 @@ export interface FileListProps {
     showEditLocationAction?: boolean;
     onContextMenuOpenChange?: (open: boolean) => void;
     suppressSelectionUI?: boolean;
+    /** Set this to show local ratings, and allow changing them. */
+    onSetRating?: (fileIDs: number[], rating: number) => void;
 }
 
 const emptyTimeline = createTimeline([]);
@@ -208,6 +211,7 @@ export const FileList: React.FC<FileListProps> = ({
     showEditLocationAction,
     onContextMenuOpenChange,
     suppressSelectionUI = false,
+    onSetRating,
 }) => {
     const [_items, setItems] = useState<FileListItem[]>([]);
     const items = useDeferredValue(_items);
@@ -809,6 +813,7 @@ export const FileList: React.FC<FileListProps> = ({
                                         }
                                         activeCollectionID={activeCollectionID}
                                         showPlaceholder={isScrolling}
+                                        showRating={!!onSetRating}
                                         isFav={!!favoriteFileIDs?.has(file.id)}
                                         onClick={() => onItemClick(index)}
                                         onSelect={handleSelect(file, index)}
@@ -852,6 +857,7 @@ export const FileList: React.FC<FileListProps> = ({
             onChangeSelectAllCheckBox,
             onContextMenuAction,
             onItemClick,
+            onSetRating,
             rangeStartIndex,
             enableSelect,
             selected,
@@ -1044,6 +1050,14 @@ export const FileList: React.FC<FileListProps> = ({
                     onClose={handleContextMenuClose}
                     actions={contextMenuActions}
                     onAction={handleContextMenuActionWithTracking}
+                    ratingFileIDs={
+                        onSetRating && contextMenu
+                            ? annotatedFiles
+                                  .filter(({ file }) => selected[file.id])
+                                  .map(({ file }) => file.id)
+                            : undefined
+                    }
+                    onSetRating={onSetRating}
                 />
             )}
         </Box>
@@ -1198,6 +1212,7 @@ type FileThumbnailProps = {
     activeCollectionID: number | undefined;
     showPlaceholder: boolean;
     isFav: boolean;
+    showRating: boolean;
     onClick: () => void;
     onSelect: (checked: boolean) => void;
     onHover: () => void;
@@ -1215,6 +1230,7 @@ const FileThumbnail: React.FC<FileThumbnailProps> = ({
     isRangeSelectActive,
     isInSelectRange,
     isFav,
+    showRating,
     emailByUserID,
     activeCollectionID,
     showPlaceholder,
@@ -1346,6 +1362,12 @@ const FileThumbnail: React.FC<FileThumbnailProps> = ({
                         aria-hidden
                     />
                 </FavoriteOverlay>
+            )}
+            {showRating && (
+                <ThumbnailRating
+                    fileID={file.id}
+                    raised={isFav || !!deleteBy}
+                />
             )}
 
             <HoverOverlay

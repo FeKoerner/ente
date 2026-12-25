@@ -135,6 +135,23 @@ export interface Electron {
         associatedItem?: ZipItem,
     ) => Promise<number>;
     clearPendingUploads: () => Promise<void>;
+
+    // Kept only on this computer, and never synced. Present only on macOS.
+    localOrganization?: {
+        ratings: (
+            server: string,
+            userID: number,
+        ) => Promise<[fileID: number, rating: number][]>;
+        // A rating of 0 clears it.
+        setRating: (
+            server: string,
+            userID: number,
+            fileIDs: number[],
+            rating: number,
+        ) => Promise<void>;
+        isVisible: () => Promise<boolean>;
+        setVisible: (visible: boolean) => Promise<void>;
+    };
 }
 
 export type UtilityProcessType = "ml";
