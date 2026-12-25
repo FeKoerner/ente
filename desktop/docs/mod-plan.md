@@ -15,7 +15,7 @@ The app shows two versions, such as "Ente 2.0.0 · Mod 2.5": the version of Ente
 | 2.3   | Check for Updates greyed out, with the reason         | Done    |
 | 2.4   | Two-part version                                      | Done    |
 | 2.5   | Favorites filter                                      | Done    |
-| Later | DMG for a few trusted people                          | Planned |
+| Later | Gans: DMG for a few trusted people                    | Planned |
 | Later | Windows support                                       | Planned |
 
 | Branch                        | Based on                             | Use                     |
@@ -101,14 +101,16 @@ The 2.0.0 branch differs slightly: the update item is adapted to that version, a
 
 ## Later: sharing with a few trusted people
 
+The shared app is called **Gans**, German for goose. Its icon is [gans-icon.svg](gans-icon.svg), an original drawing that doesn't use Ente's logo. It is not signed with an Apple Developer certificate.
+
 A macOS DMG, downloaded from a GitHub release on the fork. A Windows installer can follow once the mod supports Windows. This is not meant for the public.
 
 Before the first release:
 
 1. **Test first.** The production version passes its checks on a Mac.
-2. **Own identity.** Give the app its own name, icon, app ID and data folder, so that it doesn't replace the official app or use its data. Don't use Ente's name or logo as the app's own without asking Ente. Copy `local-metadata.db` over once for existing users of the mod. Check that login, `ente://` links and "Open at login" still work, and don't clash with the official app.
+2. **Own identity.** Use the name Gans and its icon for the app, menu, Dock, menu bar and DMG, with its own app ID and data folder, so that it doesn't replace the official app or use its data. Mention Ente only to say what Gans is based on. Copy `local-metadata.db` over once for existing users of the mod. Check that login, `ente://` links and "Open at login" still work, and don't clash with the official app.
 3. **Updates off.** Installers can include Ente's update settings, which local `--dir` builds don't. Leave them out, so that nobody is offered the official version. The greyed-out update item depends on this too.
-4. **Signing.** Preferably sign and notarize, which needs a paid Apple Developer membership. Otherwise macOS blocks the downloaded app, and each person has to allow it by hand in System Settings.
+4. **No paid signing.** Give the app an ad-hoc signature, which is free, because Apple silicon Macs don't run apps without any signature. macOS still blocks the first start of a downloaded copy. Each person has to allow it once under System Settings, Privacy & Security, and possibly again for new versions. Include these steps in every release, and never tell people to turn off Gatekeeper.
 5. **License.** Ente is under AGPL-3.0. Keep its license and notices, say that the app is modified, and link the exact source commit in each release.
 
 For each release:
@@ -120,7 +122,7 @@ For each release:
 
 Tell people that ratings and flags stay on their own Mac and need a backup, that Ente doesn't support this version, and that everything else, such as deleting photos, affects their real Ente account.
 
-Still to decide: the app's name and icon, and whether to pay for signing. GitHub Actions could build the releases later, but Ente's own workflow needs Ente's certificates and accounts.
+GitHub Actions could build the releases later, but Ente's own workflow needs Ente's certificates and accounts.
 
 ## Later: Windows
 
