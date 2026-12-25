@@ -85,18 +85,32 @@ const GalleryMediaContent = ({
     const showRatings = localRatings.isReady && localRatings.isVisible;
     const localFilters = showRatings ? localRatings.filters : noLocalFilters;
     const ratingSort = showRatings ? localRatings.sort : undefined;
-    // Rating files in the viewer must not reorder or remove them under it.
-    const [viewerMetadata, setViewerMetadata] = useState<LocalMetadataByID>();
-    const localMetadata = viewerMetadata ?? localRatings.metadata;
+    // Rating, flagging or favoriting files in the viewer must not reorder or
+    // remove them under it.
+    const [viewerState, setViewerState] = useState<{
+        metadata: LocalMetadataByID;
+        favoriteFileIDs: ReadonlySet<number>;
+    }>();
+    const { metadata: localMetadata, favoriteFileIDs } = viewerState ?? {
+        metadata: localRatings.metadata,
+        favoriteFileIDs: library.favoriteFileIDs,
+    };
     const files = useMemo(
         () =>
             filterAndSortFiles(
                 unratedSource.files,
                 localMetadata,
+                favoriteFileIDs,
                 localFilters,
                 ratingSort,
             ),
-        [unratedSource.files, localMetadata, localFilters, ratingSort],
+        [
+            unratedSource.files,
+            localMetadata,
+            favoriteFileIDs,
+            localFilters,
+            ratingSort,
+        ],
     );
     // Everything below, including selection, sees only the matching files.
     const source = {
@@ -112,9 +126,22 @@ const GalleryMediaContent = ({
     const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
     const [isFileViewerOpen, setIsFileViewerOpen] = useState(false);
     const viewerOpen = useRef(false);
+    // Read through a ref to keep onSetOpenFileViewer stable. The viewer closes
+    // if it changes.
+    const latestFavoriteFileIDs = useRef(library.favoriteFileIDs);
+    useEffect(() => {
+        latestFavoriteFileIDs.current = library.favoriteFileIDs;
+    }, [library.favoriteFileIDs]);
     const onSetOpenFileViewer = useCallback((open: boolean) => {
         viewerOpen.current = open;
-        setViewerMetadata(open ? localRatingsSnapshot().metadata : undefined);
+        setViewerState(
+            open
+                ? {
+                      metadata: localRatingsSnapshot().metadata,
+                      favoriteFileIDs: latestFavoriteFileIDs.current,
+                  }
+                : undefined,
+        );
         setIsFileViewerOpen(open);
     }, []);
     useEffect(
