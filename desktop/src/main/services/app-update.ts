@@ -6,11 +6,15 @@ import { allowWindowClose } from "../../main";
 import { AppUpdate } from "../../types/ipc";
 import log from "../log";
 import { userPreferences } from "../stores/user-preferences";
-import { isDev, isFlatpak } from "../utils/electron";
+import { isDev, isFlatpak, isWithoutUpdater } from "../utils/electron";
 
 export const setupAutoUpdater = (mainWindow: BrowserWindow) => {
     if (isFlatpak) {
         log.info("Skipping auto updater (running as Flatpak)");
+        return;
+    }
+    if (isWithoutUpdater) {
+        log.info("Skipping auto updater (not included in this build)");
         return;
     }
     autoUpdater.logger = electronLog;

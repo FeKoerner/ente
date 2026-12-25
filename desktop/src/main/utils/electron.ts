@@ -34,3 +34,14 @@ export const execAsync = async (command: string | string[]) => {
 };
 
 const execAsync_ = promisify(exec);
+
+/**
+ * True for macOS builds that cannot update themselves.
+ *
+ * electron-builder adds the updater's configuration only to the builds that it
+ * packages for distribution, not to those made locally with `--dir`.
+ */
+export const isWithoutUpdater =
+    process.platform == "darwin" &&
+    app.isPackaged &&
+    !existsSync(path.join(process.resourcesPath, "app-update.yml"));
