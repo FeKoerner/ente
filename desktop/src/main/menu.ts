@@ -29,9 +29,9 @@ export const createApplicationMenu = (mainWindow: BrowserWindow) => {
 
     return Menu.buildFromTemplate([
         {
-            label: "Ente Photos",
+            label: "Gans",
             submenu: [
-                ...macOSOnly([{ label: "About Ente", role: "about" }]),
+                ...macOSOnly([{ label: "About Gans", role: "about" }]),
                 { type: "separator" },
                 {
                     label: "Check for Updates...",
@@ -40,7 +40,7 @@ export const createApplicationMenu = (mainWindow: BrowserWindow) => {
                         enabled: false,
                         sublabel: `${versionLabel()}, can't update itself`,
                         toolTip:
-                            "This is a modified copy of Ente, built from source, so it cannot update itself. To update, build the new version and replace the app. Installing the official version would hide your ratings and flags.",
+                            "Gans is a modified version of Ente and cannot update itself. To update, replace the app with a newer version of Gans. Your ratings and flags are kept.",
                     }),
                 },
                 { type: "separator" },
@@ -61,7 +61,7 @@ export const createApplicationMenu = (mainWindow: BrowserWindow) => {
 
                 { type: "separator" },
                 ...macOSOnly([
-                    { label: "Hide Ente", role: "hide" },
+                    { label: "Hide Gans", role: "hide" },
                     { label: "Hide Others", role: "hideOthers" },
                     { type: "separator" },
                 ]),
@@ -109,7 +109,7 @@ export const createApplicationMenu = (mainWindow: BrowserWindow) => {
                     { type: "separator" },
                     { label: "Bring All to Front", role: "front" },
                     { type: "separator" },
-                    { label: "Ente Photos", role: "window" },
+                    { label: "Gans", role: "window" },
                 ]),
             ],
         },
@@ -128,7 +128,7 @@ export const createTrayContextMenu = (mainWindow: BrowserWindow) => {
     };
 
     return Menu.buildFromTemplate([
-        { label: "Open Ente", click: handleOpen },
-        { label: "Quit Ente", click: handleClose },
+        { label: "Open Gans", click: handleOpen },
+        { label: "Quit Gans", click: handleClose },
     ]);
 };

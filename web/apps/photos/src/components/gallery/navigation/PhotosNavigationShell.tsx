@@ -1,4 +1,5 @@
 import { headerIconSize } from "@/components/gallery/header-styles";
+import { GansIcon } from "@/components/GansIcon";
 import { SearchBar } from "@/components/SearchBar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useIsOffline } from "@/components/utils/use-is-offline";
@@ -14,9 +15,11 @@ import {
     Stack,
     SvgIcon,
     Tooltip,
+    Typography,
     useMediaQuery,
     useTheme,
 } from "@mui/material";
+import { isDesktop } from "ente-base/app";
 import { EnteLogo, EnteLogoBox } from "ente-base/components/EnteLogo";
 import { TranslucentLoadingOverlay } from "ente-base/components/loaders";
 import type { ButtonishProps } from "ente-base/components/mui";
@@ -316,7 +319,17 @@ const NormalHeaderContents: React.FC<
                     "& svg": { height: { xs: "18px", sm: "20px" } },
                 }}
             >
-                <EnteLogo height={15} />
+                {isDesktop ? (
+                    <Stack
+                        direction="row"
+                        sx={{ alignItems: "center", gap: 1 }}
+                    >
+                        <GansIcon size={24} />
+                        <Typography variant="h6">Gans</Typography>
+                    </Stack>
+                ) : (
+                    <EnteLogo height={15} />
+                )}
             </EnteLogoBox>
             <Box sx={{ flex: 1 }} />
             <UploadButton onClick={onUpload} />
