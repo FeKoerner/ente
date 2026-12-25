@@ -153,6 +153,9 @@ export interface Electron {
         ) => Promise<void>;
         isVisible: () => Promise<boolean>;
         setVisible: (visible: boolean) => Promise<void>;
+        // Whether choosing a rating to filter by also chooses the higher ones.
+        areHigherRatingsIncluded: () => Promise<boolean>;
+        setHigherRatingsIncluded: (included: boolean) => Promise<void>;
     };
 }
 

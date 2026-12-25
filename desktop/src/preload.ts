@@ -297,6 +297,12 @@ const isLocalOrganizationVisible = (): Promise<boolean> =>
 const setLocalOrganizationVisible = (visible: boolean): Promise<void> =>
     ipcRenderer.invoke("setLocalOrganizationVisible", visible);
 
+const areHigherRatingsIncluded = (): Promise<boolean> =>
+    ipcRenderer.invoke("areHigherRatingsIncluded");
+
+const setHigherRatingsIncluded = (included: boolean): Promise<void> =>
+    ipcRenderer.invoke("setHigherRatingsIncluded", included);
+
 // contextBridge copies ArrayBuffers between processes; use stream:// for large data.
 contextBridge.exposeInMainWorld("electron", {
     appVersion,
@@ -376,6 +382,8 @@ contextBridge.exposeInMainWorld("electron", {
             update: updateLocalMetadata,
             isVisible: isLocalOrganizationVisible,
             setVisible: setLocalOrganizationVisible,
+            areHigherRatingsIncluded,
+            setHigherRatingsIncluded,
         },
     }),
 });

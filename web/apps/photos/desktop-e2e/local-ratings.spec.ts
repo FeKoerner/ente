@@ -175,6 +175,43 @@ test("ignores number keys typed in a text field", async () => {
     await page.keyboard.press("Escape");
 });
 
+/** The ratings that are switched on in the filter. */
+const expectFilter = async (ratings: string[]) => {
+    const pressed = page
+        .getByRole("group", { name: "Filter by rating" })
+        .locator('[aria-pressed="true"]')
+        .filter({ hasNotText: "Include higher" });
+    await expect(pressed).toHaveText(ratings);
+};
+
+test("filtering by a rating includes the higher ones", async () => {
+    await expect(chip("Include higher")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
+    await chip("1 star").click();
+    await expectFilter(["1", "2", "3", "4", "5"]);
+    await expectRatings([5, 3, 3]);
+    await chip("3 stars").click();
+    await expectFilter(["1", "2", "4", "5"]);
+    await expectRatings([5]);
+
+    await chip("Include higher").click();
+    await expectFilter(["1", "2", "4", "5"]);
+    await page.getByRole("button", { name: "Clear filter" }).click();
+    await chip("1 star").click();
+    await expectFilter(["1"]);
+
+    // The choice is kept, unlike the filter.
+    await page.reload();
+    await expect(thumbnails).toHaveCount(4);
+    await expect(chip("Include higher")).toHaveAttribute(
+        "aria-pressed",
+        "false",
+    );
+    await expectFilter([]);
+});
+
 test("filters, and selects only the matching photos", async () => {
     await chip("3 stars").click();
     await expectRatings([3, 3]);

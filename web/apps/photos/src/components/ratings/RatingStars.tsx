@@ -8,14 +8,36 @@ import {
     type LocalFlag,
     type LocalMetadata,
 } from "@/utils/local-ratings";
+import { StarIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
 import FlagRoundedIcon from "@mui/icons-material/FlagRounded";
 import OutlinedFlagRoundedIcon from "@mui/icons-material/OutlinedFlagRounded";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { ButtonBase, Stack, styled } from "@mui/material";
 import { t } from "i18next";
 
 const stars = Array.from({ length: maxRating }, (_, i) => i + 1);
+
+interface RatingStarProps {
+    size: number;
+    isFilled?: boolean;
+    className?: string;
+}
+
+/** The same shape as the star of Ente's favorites. */
+export const RatingStar: React.FC<RatingStarProps> = ({
+    size,
+    isFilled = true,
+    className,
+}) => (
+    <HugeiconsIcon
+        icon={StarIcon}
+        size={size}
+        fill={isFilled ? "currentColor" : "none"}
+        className={className}
+        aria-hidden
+    />
+);
 
 interface RatingStarsProps {
     rating: number;
@@ -43,12 +65,11 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
                     p: "3px",
                     borderRadius: "6px",
                     color: star <= rating ? ratingColor : "inherit",
+                    opacity: star <= rating ? 1 : 0.6,
                     "&.Mui-focusVisible": { outline: "2px solid currentColor" },
                 }}
             >
-                <StarRoundedIcon
-                    sx={{ fontSize: size, opacity: star <= rating ? 1 : 0.35 }}
-                />
+                <RatingStar size={size} isFilled={star <= rating} />
             </ButtonBase>
         ))}
     </Stack>
@@ -132,7 +153,7 @@ export const ThumbnailRating: React.FC<{ fileID: number; raised: boolean }> = ({
                 />
             )}
             {stars.slice(0, rating).map((star) => (
-                <StarRoundedIcon key={star} sx={{ fontSize: 13 }} />
+                <RatingStar key={star} size={13} />
             ))}
         </ThumbnailRating_>
     );

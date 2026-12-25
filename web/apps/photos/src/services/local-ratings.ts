@@ -23,6 +23,8 @@ export interface LocalRatingsSnapshot {
     isVisible: boolean;
     metadata: LocalMetadataByID;
     filters: LocalFilters;
+    /** True if filtering by a rating should also include the higher ones. */
+    includeHigher: boolean;
     sort: RatingSort | undefined;
 }
 
@@ -31,6 +33,7 @@ const initialSnapshot: LocalRatingsSnapshot = {
     isVisible: true,
     metadata: new Map(),
     filters: noLocalFilters,
+    includeHigher: true,
     sort: undefined,
 };
 
@@ -89,12 +92,18 @@ export const initLocalRatings = async (userID: number) => {
     const account = { server, userID };
     _account = account;
     update({ isReady: false, metadata: new Map() });
-    const [entries, isVisible] = await Promise.all([
+    const [entries, isVisible, includeHigher] = await Promise.all([
         storage.metadata(server, userID),
         storage.isVisible(),
+        storage.areHigherRatingsIncluded(),
     ]);
     if (_account != account) return;
-    update({ isReady: true, isVisible, metadata: metadataByID(entries) });
+    update({
+        isReady: true,
+        isVisible,
+        includeHigher,
+        metadata: metadataByID(entries),
+    });
 };
 
 const metadataByID = (
@@ -170,6 +179,20 @@ export const setLocalRatingsVisible = async (isVisible: boolean) => {
         await storage.setVisible(isVisible);
     } catch (e) {
         update({ isVisible: previous });
+        throw e;
+    }
+};
+
+/** This does not change the current filter, only later changes to it. */
+export const setIncludeHigherRatings = async (includeHigher: boolean) => {
+    const storage = globalThis.electron?.localOrganization;
+    if (!storage) return;
+    const previous = _snapshot.includeHigher;
+    update({ includeHigher });
+    try {
+        await storage.setHigherRatingsIncluded(includeHigher);
+    } catch (e) {
+        update({ includeHigher: previous });
         throw e;
     }
 };
