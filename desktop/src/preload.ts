@@ -277,19 +277,19 @@ const markUploadedZipItem = (item: ZipItem, associatedItem?: ZipItem) =>
 
 const clearPendingUploads = () => ipcRenderer.invoke("clearPendingUploads");
 
-const localRatings = (
+const localMetadata = (
     server: string,
     userID: number,
-): Promise<[fileID: number, rating: number][]> =>
-    ipcRenderer.invoke("localRatings", server, userID);
+): Promise<[fileID: number, rating: number, flag: number][]> =>
+    ipcRenderer.invoke("localMetadata", server, userID);
 
-const setLocalRating = (
+const updateLocalMetadata = (
     server: string,
     userID: number,
     fileIDs: number[],
-    rating: number,
+    change: { rating?: number; flag?: number },
 ): Promise<void> =>
-    ipcRenderer.invoke("setLocalRating", server, userID, fileIDs, rating);
+    ipcRenderer.invoke("updateLocalMetadata", server, userID, fileIDs, change);
 
 const isLocalOrganizationVisible = (): Promise<boolean> =>
     ipcRenderer.invoke("isLocalOrganizationVisible");
@@ -372,8 +372,8 @@ contextBridge.exposeInMainWorld("electron", {
     // The renderer enables local organization only when this is present.
     ...(process.platform == "darwin" && {
         localOrganization: {
-            ratings: localRatings,
-            setRating: setLocalRating,
+            metadata: localMetadata,
+            update: updateLocalMetadata,
             isVisible: isLocalOrganizationVisible,
             setVisible: setLocalOrganizationVisible,
         },

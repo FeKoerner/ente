@@ -1,7 +1,7 @@
-import { RatingStars } from "@/components/ratings/RatingStars";
+import { FlagButtons, RatingStars } from "@/components/ratings/RatingStars";
 import { useLocalRatingsSnapshot } from "@/services/local-ratings";
 import type { FileContextAction } from "@/utils/file-actions";
-import { commonRating } from "@/utils/local-ratings";
+import { commonLocalMetadata, type LocalMetadata } from "@/utils/local-ratings";
 import {
     AddSquareIcon,
     ArrowRight02Icon,
@@ -38,7 +38,7 @@ interface FileContextMenuProps {
     actions: FileContextAction[];
     onAction: (action: FileContextAction) => void;
     ratingFileIDs?: number[];
-    onSetRating?: (fileIDs: number[], rating: number) => void;
+    onSetRating?: (fileIDs: number[], change: Partial<LocalMetadata>) => void;
 }
 
 interface ActionConfig {
@@ -89,7 +89,15 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = memo(
         ratingFileIDs,
         onSetRating,
     }) => {
-        const { ratings } = useLocalRatingsSnapshot();
+        const { metadata } = useLocalRatingsSnapshot();
+        const { rating, flag } = commonLocalMetadata(
+            ratingFileIDs ?? [],
+            metadata,
+        );
+        const handleRatingChange = (change: Partial<LocalMetadata>) => {
+            onClose();
+            onSetRating!(ratingFileIDs!, change);
+        };
         const handleActionClick = useCallback(
             (action: FileContextAction) => {
                 onClose();
@@ -139,15 +147,24 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = memo(
                 })}
 
                 {onSetRating && !!ratingFileIDs?.length && (
-                    <RatingRow>
-                        <RatingStars
-                            rating={commonRating(ratingFileIDs, ratings)}
-                            onChange={(rating) => {
-                                onClose();
-                                onSetRating(ratingFileIDs, rating);
-                            }}
-                        />
-                    </RatingRow>
+                    <>
+                        <RatingRow>
+                            <RatingStars
+                                rating={rating ?? 0}
+                                onChange={(rating) =>
+                                    handleRatingChange({ rating })
+                                }
+                            />
+                        </RatingRow>
+                        <RatingRow>
+                            <FlagButtons
+                                flag={flag}
+                                onChange={(flag) =>
+                                    handleRatingChange({ flag })
+                                }
+                            />
+                        </RatingRow>
+                    </>
                 )}
 
                 {destructiveActions.map((action) => {

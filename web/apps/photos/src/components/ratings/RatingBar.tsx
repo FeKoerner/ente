@@ -1,12 +1,23 @@
 import { GalleryActionMenu } from "@/components/gallery/GalleryActionMenu";
 import {
-    setRatingFilter,
+    setLocalFilters,
     setRatingSort,
     useLocalRatingsSnapshot,
 } from "@/services/local-ratings";
-import { allRatings } from "@/utils/local-ratings";
+import {
+    allFlags,
+    allRatings,
+    flagColors,
+    hasLocalFilters,
+    noLocalFilters,
+    pick,
+    reject,
+    unflagged,
+} from "@/utils/local-ratings";
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
+import FlagRoundedIcon from "@mui/icons-material/FlagRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { Chip, Stack, Typography } from "@mui/material";
 import { thumbnailGridPadding } from "ente-new/photos/components/utils/thumbnail-grid-layout";
@@ -23,13 +34,7 @@ export const RatingBar: React.FC<RatingBarProps> = ({
     totalCount,
     onSelectFiltered,
 }) => {
-    const { filter, sort } = useLocalRatingsSnapshot();
-    const toggle = (rating: number) =>
-        setRatingFilter(
-            filter.includes(rating)
-                ? filter.filter((r) => r != rating)
-                : [...filter, rating],
-        );
+    const { filters, sort } = useLocalRatingsSnapshot();
 
     return (
         <Stack
@@ -46,11 +51,38 @@ export const RatingBar: React.FC<RatingBarProps> = ({
             <Stack
                 direction="row"
                 role="group"
+                aria-label={t("filter_by_flag")}
+                sx={{ gap: 0.5 }}
+            >
+                {allFlags.map((flag) => {
+                    const isSelected = filters.flags.includes(flag);
+                    return (
+                        <Chip
+                            key={flag}
+                            size="small"
+                            clickable
+                            color={isSelected ? "primary" : "default"}
+                            aria-pressed={isSelected}
+                            icon={flagIcons[flag]}
+                            label={t(flagLabels[flag])}
+                            onClick={() =>
+                                setLocalFilters({
+                                    ...filters,
+                                    flags: toggled(filters.flags, flag),
+                                })
+                            }
+                        />
+                    );
+                })}
+            </Stack>
+            <Stack
+                direction="row"
+                role="group"
                 aria-label={t("filter_by_rating")}
                 sx={{ gap: 0.5 }}
             >
                 {allRatings.map((rating) => {
-                    const isSelected = filter.includes(rating);
+                    const isSelected = filters.ratings.includes(rating);
                     return (
                         <Chip
                             key={rating}
@@ -65,12 +97,17 @@ export const RatingBar: React.FC<RatingBarProps> = ({
                             }
                             icon={rating ? <StarRoundedIcon /> : undefined}
                             label={rating || t("unrated")}
-                            onClick={() => toggle(rating)}
+                            onClick={() =>
+                                setLocalFilters({
+                                    ...filters,
+                                    ratings: toggled(filters.ratings, rating),
+                                })
+                            }
                         />
                     );
                 })}
             </Stack>
-            {filter.length > 0 && (
+            {hasLocalFilters(filters) && (
                 <>
                     <Typography
                         variant="small"
@@ -93,7 +130,7 @@ export const RatingBar: React.FC<RatingBarProps> = ({
                         size="small"
                         variant="outlined"
                         label={t("clear_filter")}
-                        onClick={() => setRatingFilter([])}
+                        onClick={() => setLocalFilters(noLocalFilters)}
                     />
                 </>
             )}
@@ -122,4 +159,21 @@ export const RatingBar: React.FC<RatingBarProps> = ({
             </Stack>
         </Stack>
     );
+};
+
+const toggled = <T,>(values: readonly T[], value: T) =>
+    values.includes(value)
+        ? values.filter((v) => v != value)
+        : [...values, value];
+
+const flagLabels = {
+    [pick]: "flag_picked",
+    [reject]: "flag_rejected",
+    [unflagged]: "unflagged",
+} as const;
+
+const flagIcons = {
+    [pick]: <FlagRoundedIcon style={{ color: flagColors[pick] }} />,
+    [reject]: <CancelRoundedIcon style={{ color: flagColors[reject] }} />,
+    [unflagged]: undefined,
 };

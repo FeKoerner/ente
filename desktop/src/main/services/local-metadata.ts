@@ -28,25 +28,46 @@ const parseAccount = (server: unknown, userID: unknown) => {
     return { server, userID: userID as number };
 };
 
-export const localRatings = (server: unknown, userID: unknown) =>
-    localMetadataDB().ratings(parseAccount(server, userID));
+const parseChange = (change: unknown) => {
+    const { rating, flag } = (change ?? {}) as Record<string, unknown>;
+    if (rating === undefined && flag === undefined)
+        throw new Error("Invalid local metadata change");
+    return {
+        rating: parseOptionalInteger("rating", rating, 0, 5),
+        flag: parseOptionalInteger("flag", flag, -1, 1),
+    };
+};
 
-export const setLocalRating = (
+const parseOptionalInteger = (
+    name: string,
+    value: unknown,
+    min: number,
+    max: number,
+) => {
+    if (value === undefined) return undefined;
+    if (
+        typeof value != "number" ||
+        !Number.isInteger(value) ||
+        value < min ||
+        value > max
+    )
+        throw new Error(`Invalid local ${name}`);
+    return value;
+};
+
+export const localMetadata = (server: unknown, userID: unknown) =>
+    localMetadataDB().metadata(parseAccount(server, userID));
+
+export const updateLocalMetadata = (
     server: unknown,
     userID: unknown,
     fileIDs: unknown,
-    rating: unknown,
+    change: unknown,
 ) => {
     const account = parseAccount(server, userID);
     if (!Array.isArray(fileIDs) || !fileIDs.every(Number.isSafeInteger))
         throw new Error("Invalid local metadata files");
-    if (
-        !Number.isInteger(rating) ||
-        (rating as number) < 0 ||
-        (rating as number) > 5
-    )
-        throw new Error("Invalid local rating");
-    localMetadataDB().setRating(account, fileIDs as number[], rating as number);
+    localMetadataDB().update(account, fileIDs as number[], parseChange(change));
 };
 
 export const isLocalOrganizationVisible = () =>
