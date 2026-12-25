@@ -8,6 +8,7 @@ import {
 import { allowWindowClose } from "../main";
 import { forceCheckForAppUpdates } from "./services/app-update";
 import { setShouldHideDockIcon, shouldHideDockIcon } from "./services/store";
+import { isWithoutUpdater } from "./utils/electron";
 
 export const createApplicationMenu = (mainWindow: BrowserWindow) => {
     let hideDockIcon = shouldHideDockIcon();
@@ -31,7 +32,16 @@ export const createApplicationMenu = (mainWindow: BrowserWindow) => {
             submenu: [
                 ...macOSOnly([{ label: "About Ente", role: "about" }]),
                 { type: "separator" },
-                { label: "Check for Updates...", click: handleCheckForUpdates },
+                {
+                    label: "Check for Updates...",
+                    click: handleCheckForUpdates,
+                    ...(isWithoutUpdater && {
+                        enabled: false,
+                        sublabel: "Not available in this build",
+                        toolTip:
+                            "This copy of Ente was built from source, so it cannot update itself. To update, build the new version and replace the app. Installing the official version would hide your ratings and flags.",
+                    }),
+                },
                 { type: "separator" },
 
                 ...macOSOnly([

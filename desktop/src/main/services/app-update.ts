@@ -6,9 +6,13 @@ import { allowWindowClose } from "../../main";
 import { AppUpdate } from "../../types/ipc";
 import log from "../log";
 import { userPreferences } from "../stores/user-preferences";
-import { isDev } from "../utils/electron";
+import { isDev, isWithoutUpdater } from "../utils/electron";
 
 export const setupAutoUpdater = (mainWindow: BrowserWindow) => {
+    if (isWithoutUpdater) {
+        log.info("Skipping auto updater (not included in this build)");
+        return;
+    }
     autoUpdater.logger = electronLog;
     autoUpdater.autoDownload = false;
     autoUpdater.disableWebInstaller = true;
