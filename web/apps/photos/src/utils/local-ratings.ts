@@ -42,6 +42,26 @@ export const hasLocalFilters = ({ ratings, flags }: LocalFilters) =>
     ratings.length > 0 || flags.length > 0;
 
 /**
+ * The rating filter after switching one of its ratings on or off.
+ *
+ * With `includeHigher`, switching on a number of stars also switches on all the
+ * higher ones. Switching off only ever affects the given rating.
+ */
+export const toggleRatingFilter = (
+    ratings: readonly number[],
+    rating: number,
+    includeHigher: boolean,
+) =>
+    ratings.includes(rating)
+        ? ratings.filter((r) => r != rating)
+        : allRatings.filter(
+              (r) =>
+                  r == rating ||
+                  ratings.includes(r) ||
+                  (includeHigher && rating > 0 && r > rating),
+          );
+
+/**
  * Narrow files to those matching both the rating and the flag filter, and
  * optionally order them by rating.
  *

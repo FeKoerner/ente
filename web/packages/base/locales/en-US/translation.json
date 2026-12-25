@@ -544,6 +544,7 @@
     "unflagged": "Unflagged",
     "filter_by_flag": "Filter by flag",
     "filter_by_rating": "Filter by rating",
+    "include_higher_ratings": "Include higher",
     "sort_by_rating": "Sort by rating",
     "default_order": "Default order",
     "highest_rated_first": "Highest rated first",

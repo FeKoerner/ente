@@ -1,5 +1,6 @@
 import { GalleryActionMenu } from "@/components/gallery/GalleryActionMenu";
 import {
+    setIncludeHigherRatings,
     setLocalFilters,
     setRatingSort,
     useLocalRatingsSnapshot,
@@ -12,16 +13,20 @@ import {
     noLocalFilters,
     pick,
     reject,
+    toggleRatingFilter,
     unflagged,
+    type LocalFlag,
 } from "@/utils/local-ratings";
 import { Sorting05Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import FlagRoundedIcon from "@mui/icons-material/FlagRounded";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { Chip, Stack, Typography } from "@mui/material";
+import { useBaseContext } from "ente-base/context";
 import { thumbnailGridPadding } from "ente-new/photos/components/utils/thumbnail-grid-layout";
 import { t } from "i18next";
+import { RatingStar } from "./RatingStars";
 
 interface RatingBarProps {
     shownCount: number;
@@ -34,7 +39,10 @@ export const RatingBar: React.FC<RatingBarProps> = ({
     totalCount,
     onSelectFiltered,
 }) => {
-    const { filters, sort } = useLocalRatingsSnapshot();
+    const { filters, includeHigher, sort } = useLocalRatingsSnapshot();
+    const { onGenericError } = useBaseContext();
+    const handleToggleIncludeHigher = () =>
+        void setIncludeHigherRatings(!includeHigher).catch(onGenericError);
 
     return (
         <Stack
@@ -68,7 +76,7 @@ export const RatingBar: React.FC<RatingBarProps> = ({
                             onClick={() =>
                                 setLocalFilters({
                                     ...filters,
-                                    flags: toggled(filters.flags, flag),
+                                    flags: toggledFlag(filters.flags, flag),
                                 })
                             }
                         />
@@ -95,17 +103,29 @@ export const RatingBar: React.FC<RatingBarProps> = ({
                                     ? t("rating_stars", { count: rating })
                                     : undefined
                             }
-                            icon={rating ? <StarRoundedIcon /> : undefined}
+                            icon={rating ? <RatingStar size={14} /> : undefined}
                             label={rating || t("unrated")}
                             onClick={() =>
                                 setLocalFilters({
                                     ...filters,
-                                    ratings: toggled(filters.ratings, rating),
+                                    ratings: toggleRatingFilter(
+                                        filters.ratings,
+                                        rating,
+                                        includeHigher,
+                                    ),
                                 })
                             }
                         />
                     );
                 })}
+                <Chip
+                    size="small"
+                    variant="outlined"
+                    aria-pressed={includeHigher}
+                    icon={includeHigher ? <CheckRoundedIcon /> : undefined}
+                    label={t("include_higher_ratings")}
+                    onClick={handleToggleIncludeHigher}
+                />
             </Stack>
             {hasLocalFilters(filters) && (
                 <>
@@ -161,10 +181,8 @@ export const RatingBar: React.FC<RatingBarProps> = ({
     );
 };
 
-const toggled = <T,>(values: readonly T[], value: T) =>
-    values.includes(value)
-        ? values.filter((v) => v != value)
-        : [...values, value];
+const toggledFlag = (flags: readonly LocalFlag[], flag: LocalFlag) =>
+    flags.includes(flag) ? flags.filter((f) => f != flag) : [...flags, flag];
 
 const flagLabels = {
     [pick]: "flag_picked",
