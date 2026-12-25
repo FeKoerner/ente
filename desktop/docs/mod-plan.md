@@ -15,6 +15,7 @@ The app shows two versions, such as "Ente 2.0.0 · Mod 2.5": the version of Ente
 | 2.3   | Check for Updates greyed out, with the reason         | Done    |
 | 2.4   | Two-part version                                      | Done    |
 | 2.5   | Favorites filter                                      | Done    |
+| Later | DMG for a few trusted people                          | Planned |
 | Later | Windows support                                       | Planned |
 
 | Branch                        | Based on                             | Use                     |
@@ -97,6 +98,29 @@ Don't open the same data folder with an older version of Ente than the one that 
 Change `modVersion` only when the mod itself changes. Don't add it to the version in `package.json`, which is sent to Ente and used when checking for updates.
 
 The 2.0.0 branch differs slightly: the update item is adapted to that version, and the desktop end-to-end test is left out because its fixture doesn't exist there. The commits up to Mod 2.3 were tried on the 2.0.1 release candidate and applied without conflicts.
+
+## Later: sharing with a few trusted people
+
+A macOS DMG, downloaded from a GitHub release on the fork. A Windows installer can follow once the mod supports Windows. This is not meant for the public.
+
+Before the first release:
+
+1. **Test first.** The production version passes its checks on a Mac.
+2. **Own identity.** Give the app its own name, icon, app ID and data folder, so that it doesn't replace the official app or use its data. Don't use Ente's name or logo as the app's own without asking Ente. Copy `local-metadata.db` over once for existing users of the mod. Check that login, `ente://` links and "Open at login" still work, and don't clash with the official app.
+3. **Updates off.** Installers can include Ente's update settings, which local `--dir` builds don't. Leave them out, so that nobody is offered the official version. The greyed-out update item depends on this too.
+4. **Signing.** Preferably sign and notarize, which needs a paid Apple Developer membership. Otherwise macOS blocks the downloaded app, and each person has to allow it by hand in System Settings.
+5. **License.** Ente is under AGPL-3.0. Keep its license and notices, say that the app is modified, and link the exact source commit in each release.
+
+For each release:
+
+1. Build the DMG on a Mac from the production branch, for both Apple silicon and Intel if someone needs it.
+2. Install it on a Mac or user account that has never had the app. Check the first start, the version shown, rating, and a restart.
+3. Tag the commit with both versions, such as `mod-2.5-ente-2.0.0`, and create the GitHub release with the DMG, its SHA-256 checksum, the changes and the source link.
+4. Tell everyone about it, because the app can't update itself. Do this quickly when Ente fixes a security problem.
+
+Tell people that ratings and flags stay on their own Mac and need a backup, that Ente doesn't support this version, and that everything else, such as deleting photos, affects their real Ente account.
+
+Still to decide: the app's name and icon, and whether to pay for signing. GitHub Actions could build the releases later, but Ente's own workflow needs Ente's certificates and accounts.
 
 ## Later: Windows
 
