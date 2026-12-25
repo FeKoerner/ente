@@ -1,5 +1,6 @@
 import type { RemotePullOpts } from "@/components/gallery";
 import { usePhotosNavigation } from "@/components/gallery/navigation/PhotosNavigationContext";
+import { ViewerRating } from "@/components/ratings/RatingStars";
 import { downloadAndSaveFiles } from "@/services/save";
 import { uploadManager } from "@/services/upload-manager";
 import { fileTimelineDateString } from "@/utils/file";
@@ -65,6 +66,7 @@ export type FileListWithViewerProps = {
     | "showAddPersonAction"
     | "showEditLocationAction"
     | "suppressSelectionUI"
+    | "onSetRating"
 > &
     Pick<
         FileViewerProps,
@@ -113,6 +115,7 @@ export const FileListWithViewer: React.FC<FileListWithViewerProps> = ({
     showAddPersonAction,
     showEditLocationAction,
     suppressSelectionUI,
+    onSetRating,
     isInIncomingSharedCollection,
     isInHiddenSection,
     fileNormalCollectionIDs,
@@ -192,6 +195,21 @@ export const FileListWithViewer: React.FC<FileListWithViewerProps> = ({
             : undefined;
     }, [onMarkTempDeleted]);
 
+    const ratingControl = useMemo(
+        () =>
+            onSetRating && {
+                render: ({ id }: EnteFile) => (
+                    <ViewerRating
+                        fileID={id}
+                        onChange={(rating) => onSetRating([id], rating)}
+                    />
+                ),
+                onSetRating: ({ id }: EnteFile, rating: number) =>
+                    onSetRating([id], rating),
+            },
+        [onSetRating],
+    );
+
     const handleSaveEditedImageCopy = useMemo(() => {
         if (!enableImageEditing) return undefined;
         return (
@@ -247,6 +265,7 @@ export const FileListWithViewer: React.FC<FileListWithViewerProps> = ({
                             showAddPersonAction,
                             showEditLocationAction,
                             suppressSelectionUI,
+                            onSetRating,
                         }}
                         onItemClick={handleThumbnailClick}
                     />
@@ -281,6 +300,7 @@ export const FileListWithViewer: React.FC<FileListWithViewerProps> = ({
                     onSelectCollection,
                     onSelectPerson,
                 }}
+                ratingControl={ratingControl}
                 isCommentsFeatureEnabled
                 onTriggerRemotePull={handleTriggerRemotePull}
                 onDownload={handleDownload}

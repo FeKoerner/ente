@@ -17,6 +17,7 @@ import { logoutSearch } from "ente-new/photos/services/search";
 import { logoutSettings } from "ente-new/photos/services/settings";
 import { logoutUserDetails } from "ente-new/photos/services/user-details";
 import { clearAuthenticatedSession } from "./authenticated-session";
+import { logoutLocalRatings } from "./local-ratings";
 import { uploadManager } from "./upload-manager";
 
 // Individual cleanup failures must not abort logout.
@@ -67,6 +68,8 @@ export const photosLogout = async () => {
     } catch (e) {
         ignoreError("Settings", e);
     }
+
+    logoutLocalRatings();
 
     try {
         logoutContacts();

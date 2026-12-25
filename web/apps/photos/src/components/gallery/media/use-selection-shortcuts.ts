@@ -1,5 +1,6 @@
 import type { SelectedState } from "@/utils/file";
 import { useCallback, useEffect, useEffectEvent } from "react";
+import { ratingForKeyEvent } from "../../../utils/local-ratings";
 import type { GalleryMediaSource } from "../sections/types";
 
 export const useSelectionShortcuts = ({
@@ -7,12 +8,15 @@ export const useSelectionShortcuts = ({
     userID,
     setSelected,
     clearSelection,
+    onRate,
     disabled,
 }: {
     source: GalleryMediaSource;
     userID: number | undefined;
     setSelected: React.Dispatch<React.SetStateAction<SelectedState>>;
     clearSelection: () => void;
+    /** Called when a number key is pressed. */
+    onRate?: (rating: number) => void;
     disabled: boolean;
 }) => {
     const { files, mode, activeCollectionID, activePersonID } = source;
@@ -43,10 +47,6 @@ export const useSelectionShortcuts = ({
         if (
             disabled ||
             event.defaultPrevented ||
-            (event.target instanceof Element &&
-                event.target.closest(
-                    'input, textarea, [contenteditable="true"]',
-                )) ||
             Array.from(
                 document.querySelectorAll<HTMLElement>(
                     '[role="dialog"], [role="alertdialog"], [role="menu"]',
@@ -58,6 +58,26 @@ export const useSelectionShortcuts = ({
                     getComputedStyle(element).visibility !== "hidden",
             )
         )
+            return;
+
+        const target =
+            event.target instanceof Element ? event.target : undefined;
+        // Selecting files can leave the focus on a checkbox.
+        if (
+            onRate &&
+            !target?.closest(
+                'input:not([type="checkbox"]), textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"]',
+            )
+        ) {
+            const rating = ratingForKeyEvent(event);
+            if (rating !== undefined) {
+                event.preventDefault();
+                if (!event.repeat) onRate(rating);
+                return;
+            }
+        }
+
+        if (target?.closest('input, textarea, [contenteditable="true"]'))
             return;
         if (event.key === "Escape") clearSelection();
         else if (

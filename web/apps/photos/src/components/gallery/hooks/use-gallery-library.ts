@@ -3,6 +3,7 @@ import { useSubscriptionCompletionRedirect } from "@/components/gallery/hooks/us
 import { useGalleryReducer } from "@/components/gallery/reducer";
 import exportService from "@/services/export";
 import { processPendingAlbumJoin } from "@/services/join-album";
+import { initLocalRatings } from "@/services/local-ratings";
 import { sessionExpiredDialogAttributes } from "ente-accounts/components/utils/dialog";
 import {
     getAndClearIsFirstLogin,
@@ -49,7 +50,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export const useGalleryLibrary = () => {
     const [joinedCollectionID, setJoinedCollectionID] = useState<number>();
     const { logout, showMiniDialog, onGenericError } = useBaseContext();
-    const { showLoadingBar, hideLoadingBar } = usePhotosAppContext();
+    const { showLoadingBar, hideLoadingBar, showNotification } =
+        usePhotosAppContext();
     const router = useRouter();
     const [state, dispatch] = useGalleryReducer();
 
@@ -171,6 +173,13 @@ export const useGalleryLibrary = () => {
             setIsFirstLoad(getAndClearIsFirstLogin());
 
             const user = ensureLocalUser();
+            void initLocalRatings(user.id).catch((e: unknown) => {
+                log.error("Failed to load local ratings", e);
+                showNotification({
+                    color: "critical",
+                    title: t("local_ratings_load_failed"),
+                });
+            });
             void initContacts(
                 user.id,
                 ensureAuthenticatedSession,
