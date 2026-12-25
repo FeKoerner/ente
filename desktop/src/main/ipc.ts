@@ -44,8 +44,10 @@ import {
 } from "./services/fs";
 import { convertToJPEG, generateImageThumbnail } from "./services/image";
 import {
+    areHigherRatingsIncluded,
     isLocalOrganizationVisible,
     localMetadata,
+    setHigherRatingsIncluded,
     setLocalOrganizationVisible,
     updateLocalMetadata,
 } from "./services/local-metadata";
@@ -318,6 +320,12 @@ export const attachIPCHandlers = () => {
 
         handle("setLocalOrganizationVisible", (_, visible: unknown) =>
             setLocalOrganizationVisible(visible),
+        );
+
+        handle("areHigherRatingsIncluded", () => areHigherRatingsIncluded());
+
+        handle("setHigherRatingsIncluded", (_, included: unknown) =>
+            setHigherRatingsIncluded(included),
         );
     }
 };

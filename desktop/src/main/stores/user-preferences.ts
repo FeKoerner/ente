@@ -10,6 +10,7 @@ interface UserPreferences {
     isWindowMaximized?: boolean;
     themeMode?: ThemeMode;
     showLocalOrganization?: boolean;
+    includeHigherRatings?: boolean;
 }
 
 const userPreferencesSchema: Schema<UserPreferences> = {
@@ -28,6 +29,7 @@ const userPreferencesSchema: Schema<UserPreferences> = {
     isWindowMaximized: { type: "boolean" },
     themeMode: { type: "string", enum: ["light", "dark", "system"] },
     showLocalOrganization: { type: "boolean" },
+    includeHigherRatings: { type: "boolean" },
 };
 
 export const userPreferences = new Store({

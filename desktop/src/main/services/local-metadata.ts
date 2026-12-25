@@ -77,3 +77,11 @@ export const setLocalOrganizationVisible = (visible: unknown) => {
     if (typeof visible != "boolean") throw new Error("Invalid visibility");
     userPreferences.set("showLocalOrganization", visible);
 };
+
+export const areHigherRatingsIncluded = () =>
+    userPreferences.get("includeHigherRatings") !== false;
+
+export const setHigherRatingsIncluded = (included: unknown) => {
+    if (typeof included != "boolean") throw new Error("Invalid inclusion");
+    userPreferences.set("includeHigherRatings", included);
+};

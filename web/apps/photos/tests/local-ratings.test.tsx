@@ -8,6 +8,7 @@ import {
     initLocalRatings,
     localRatingsSnapshot,
     logoutLocalRatings,
+    setIncludeHigherRatings,
     setLocalFilters,
     setLocalRatingsVisible,
     updateLocalMetadata,
@@ -16,6 +17,7 @@ import {
     commonLocalMetadata,
     filterAndSortFiles,
     localMetadataChangeForKeyEvent,
+    toggleRatingFilter,
     type LocalFlag,
     type LocalMetadata,
 } from "../src/utils/local-ratings";
@@ -78,6 +80,8 @@ const createStorage = () => {
         ),
         isVisible: vi.fn(() => Promise.resolve(true)),
         setVisible: vi.fn(() => Promise.resolve()),
+        areHigherRatingsIncluded: vi.fn(() => Promise.resolve(true)),
+        setHigherRatingsIncluded: vi.fn(() => Promise.resolve()),
     };
 };
 
@@ -126,6 +130,31 @@ test("files must match both the rating and the flag filter", () => {
     expect(filter([5], [1])).toEqual([4]);
     expect(filter([0, 5], [1, -1])).toEqual([1, 2, 4]);
     expect(filter([1], [1])).toEqual([]);
+});
+
+test("choosing a rating to filter by can include the higher ones", () => {
+    const toggle = (ratings: number[], rating: number) =>
+        toggleRatingFilter(ratings, rating, true);
+    expect(toggle([], 1)).toEqual([1, 2, 3, 4, 5]);
+    expect(toggle([], 3)).toEqual([3, 4, 5]);
+    // Switching one off affects only that one.
+    expect(toggle([1, 2, 3, 4, 5], 4)).toEqual([1, 2, 3, 5]);
+    expect(toggle([1, 2, 3, 5], 1)).toEqual([2, 3, 5]);
+    // Switching one on again brings back all the higher ones.
+    expect(toggle([2, 3, 5], 1)).toEqual([1, 2, 3, 4, 5]);
+    expect(toggle([1, 5], 3)).toEqual([1, 3, 4, 5]);
+    expect(toggle([], 0)).toEqual([0]);
+    expect(toggle([0], 4)).toEqual([0, 4, 5]);
+    expect(toggle([0, 4, 5], 0)).toEqual([4, 5]);
+});
+
+test("choosing a rating to filter by can leave the others as they are", () => {
+    const toggle = (ratings: number[], rating: number) =>
+        toggleRatingFilter(ratings, rating, false);
+    expect(toggle([], 1)).toEqual([1]);
+    expect(toggle([4], 1)).toEqual([1, 4]);
+    expect(toggle([1, 4], 4)).toEqual([1]);
+    expect(toggle([1], 0)).toEqual([0, 1]);
 });
 
 const noFilters = { ratings: [], flags: [] };
@@ -265,6 +294,27 @@ test("hiding ratings saves the choice and keeps the ratings", async () => {
     storage.setVisible.mockRejectedValueOnce(new Error("disk full"));
     await expect(setLocalRatingsVisible(true)).rejects.toThrow();
     expect(localRatingsSnapshot().isVisible).toBe(false);
+});
+
+test("including higher ratings is a saved choice that keeps the filter", async () => {
+    storage.areHigherRatingsIncluded.mockResolvedValueOnce(false);
+    await initLocalRatings(1);
+    expect(localRatingsSnapshot().includeHigher).toBe(false);
+
+    const filters = { ratings: [3], flags: [] };
+    setLocalFilters(filters);
+    await setIncludeHigherRatings(true);
+    expect(storage.setHigherRatingsIncluded).toHaveBeenCalledWith(true);
+    expect(localRatingsSnapshot()).toMatchObject({
+        includeHigher: true,
+        filters,
+    });
+
+    storage.setHigherRatingsIncluded.mockRejectedValueOnce(
+        new Error("disk full"),
+    );
+    await expect(setIncludeHigherRatings(false)).rejects.toThrow();
+    expect(localRatingsSnapshot().includeHigher).toBe(true);
 });
 
 test("logging out resets the filter", async () => {
