@@ -19,6 +19,7 @@ import {
     getAvailableFileActions,
     type FileContextAction,
 } from "@/utils/file-actions";
+import type { LocalMetadata } from "@/utils/local-ratings";
 import {
     handleSelectCreator,
     handleSelectCreatorMulti,
@@ -154,8 +155,8 @@ export interface FileListProps {
     showEditLocationAction?: boolean;
     onContextMenuOpenChange?: (open: boolean) => void;
     suppressSelectionUI?: boolean;
-    /** Set this to show local ratings, and allow changing them. */
-    onSetRating?: (fileIDs: number[], rating: number) => void;
+    /** Set this to show local ratings and flags, and allow changing them. */
+    onSetRating?: (fileIDs: number[], change: Partial<LocalMetadata>) => void;
 }
 
 const emptyTimeline = createTimeline([]);

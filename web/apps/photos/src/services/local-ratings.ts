@@ -1,28 +1,36 @@
-import type { LocalRatings, RatingSort } from "@/utils/local-ratings";
 import log from "ente-base/log";
 import { apiOrigin } from "ente-base/origins";
 import { useSyncExternalStore } from "react";
+import {
+    noLocalFilters,
+    noLocalMetadata,
+    type LocalFilters,
+    type LocalFlag,
+    type LocalMetadata,
+    type LocalMetadataByID,
+    type RatingSort,
+} from "../utils/local-ratings";
 
 /**
- * Star ratings that stay on this computer. They are never sent to Ente and are
- * unrelated to favorites. Only the macOS desktop app provides the storage.
+ * Star ratings and flags that stay on this computer. They are never sent to Ente
+ * and are unrelated to favorites. Only the macOS desktop app provides the
+ * storage.
  */
 export interface LocalRatingsSnapshot {
-    /** False until ratings are loaded, and when they are not available. */
+    /** False until they are loaded, and when they are not available. */
     isReady: boolean;
-    /** False if the user has hidden the rating UI. */
+    /** False if the user has hidden the rating and flag UI. */
     isVisible: boolean;
-    ratings: LocalRatings;
-    /** The ratings to show; empty to show all files. */
-    filter: readonly number[];
+    metadata: LocalMetadataByID;
+    filters: LocalFilters;
     sort: RatingSort | undefined;
 }
 
 const initialSnapshot: LocalRatingsSnapshot = {
     isReady: false,
     isVisible: true,
-    ratings: new Map(),
-    filter: [],
+    metadata: new Map(),
+    filters: noLocalFilters,
     sort: undefined,
 };
 
@@ -55,18 +63,17 @@ export const useLocalRatingsSnapshot = () =>
     useSyncExternalStore(subscribe, localRatingsSnapshot, localRatingsSnapshot);
 
 /**
- * The local rating of a file (0 if unrated), or undefined if ratings should
- * not be shown.
+ * The local rating and flag of a file, or undefined if they should not be shown.
  */
-export const useLocalRating = (fileID: number) => {
+export const useLocalMetadata = (fileID: number) => {
     const get = () =>
         _snapshot.isReady && _snapshot.isVisible
-            ? (_snapshot.ratings.get(fileID) ?? 0)
+            ? (_snapshot.metadata.get(fileID) ?? noLocalMetadata)
             : undefined;
     return useSyncExternalStore(subscribe, get, get);
 };
 
-/** Throws if ratings are supported but could not be loaded. */
+/** Throws if they are supported but could not be loaded. */
 export const initLocalRatings = async (userID: number) => {
     const storage = globalThis.electron?.localOrganization;
     if (!storage) return;
@@ -81,47 +88,56 @@ export const initLocalRatings = async (userID: number) => {
 
     const account = { server, userID };
     _account = account;
-    update({ isReady: false, ratings: new Map() });
-    const [ratings, isVisible] = await Promise.all([
-        storage.ratings(server, userID),
+    update({ isReady: false, metadata: new Map() });
+    const [entries, isVisible] = await Promise.all([
+        storage.metadata(server, userID),
         storage.isVisible(),
     ]);
     if (_account != account) return;
-    update({ isReady: true, isVisible, ratings: new Map(ratings) });
+    update({ isReady: true, isVisible, metadata: metadataByID(entries) });
 };
 
-/** Forget the in-memory state. Saved ratings are retained. */
+const metadataByID = (
+    entries: [fileID: number, rating: number, flag: number][],
+): LocalMetadataByID =>
+    new Map(
+        entries.map(([id, rating, flag]) => [
+            id,
+            { rating, flag: flag as LocalFlag },
+        ]),
+    );
+
+/** Forget the in-memory state. What was saved is retained. */
 export const logoutLocalRatings = () => {
     _account = undefined;
     update(initialSnapshot);
 };
 
 /**
- * Rate files, or clear their rating if it is 0.
+ * Rate files, flag them, or both. A rating or flag of 0 clears it.
  *
  * The change is visible immediately. If it cannot be saved, then this goes
- * back to the saved ratings and throws.
+ * back to what is saved and throws.
  */
-export const setLocalRating = async (fileIDs: number[], rating: number) => {
+export const updateLocalMetadata = async (
+    fileIDs: number[],
+    change: Partial<LocalMetadata>,
+) => {
     const storage = globalThis.electron?.localOrganization;
     const account = _account;
     if (!storage || !account || !_snapshot.isReady || !fileIDs.length) return;
 
-    const ratings = new Map(_snapshot.ratings);
+    const metadata = new Map(_snapshot.metadata);
     for (const id of fileIDs) {
-        if (rating) ratings.set(id, rating);
-        else ratings.delete(id);
+        const updated = { ...(metadata.get(id) ?? noLocalMetadata), ...change };
+        if (updated.rating || updated.flag) metadata.set(id, updated);
+        else metadata.delete(id);
     }
     _writeCount++;
-    update({ ratings });
+    update({ metadata });
 
     try {
-        await storage.setRating(
-            account.server,
-            account.userID,
-            fileIDs,
-            rating,
-        );
+        await storage.update(account.server, account.userID, fileIDs, change);
     } catch (e) {
         await reload(account).catch((e: unknown) => {
             log.error("Failed to reload local ratings", e);
@@ -134,17 +150,17 @@ export const setLocalRating = async (fileIDs: number[], rating: number) => {
 const reload = async (account: Account) => {
     const storage = globalThis.electron!.localOrganization!;
     let writeCount: number;
-    let ratings: [number, number][];
-    // The result would miss ratings that were changed while it was loading.
+    let entries: [number, number, number][];
+    // The result would miss changes that were made while it was loading.
     do {
         writeCount = _writeCount;
-        ratings = await storage.ratings(account.server, account.userID);
+        entries = await storage.metadata(account.server, account.userID);
         if (_account != account) return;
     } while (writeCount != _writeCount);
-    update({ ratings: new Map(ratings) });
+    update({ metadata: metadataByID(entries) });
 };
 
-/** Show or hide the rating UI. This does not change any ratings. */
+/** Show or hide the UI. This does not change any ratings or flags. */
 export const setLocalRatingsVisible = async (isVisible: boolean) => {
     const storage = globalThis.electron?.localOrganization;
     if (!storage) return;
@@ -158,7 +174,6 @@ export const setLocalRatingsVisible = async (isVisible: boolean) => {
     }
 };
 
-export const setRatingFilter = (filter: readonly number[]) =>
-    update({ filter });
+export const setLocalFilters = (filters: LocalFilters) => update({ filters });
 
 export const setRatingSort = (sort: RatingSort | undefined) => update({ sort });

@@ -138,16 +138,18 @@ export interface Electron {
 
     // Kept only on this computer, and never synced. Present only on macOS.
     localOrganization?: {
-        ratings: (
+        // Files that have neither a rating nor a flag are not included.
+        metadata: (
             server: string,
             userID: number,
-        ) => Promise<[fileID: number, rating: number][]>;
-        // A rating of 0 clears it.
-        setRating: (
+        ) => Promise<[fileID: number, rating: number, flag: number][]>;
+        // A rating is from 1 to 5, or 0 to clear it. A flag is 1 (pick), -1
+        // (reject), or 0 to clear it. Omitted fields are not changed.
+        update: (
             server: string,
             userID: number,
             fileIDs: number[],
-            rating: number,
+            change: { rating?: number; flag?: number },
         ) => Promise<void>;
         isVisible: () => Promise<boolean>;
         setVisible: (visible: boolean) => Promise<void>;

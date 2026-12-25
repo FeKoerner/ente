@@ -23,15 +23,34 @@ const expectRatings = (ratings: number[]) =>
         .poll(() =>
             thumbnails.evaluateAll((elements) =>
                 elements.map((element) =>
-                    parseInt(
-                        element
-                            .querySelector('[role="img"][aria-label*="star"]')
-                            ?.getAttribute("aria-label") ?? "0",
+                    Number(
+                        /(\d) star/.exec(
+                            element
+                                .querySelector('[role="img"]')
+                                ?.getAttribute("aria-label") ?? "",
+                        )?.[1] ?? 0,
                     ),
                 ),
             ),
         )
         .toEqual(ratings);
+
+/** The flag shown on each thumbnail, in the order that they appear. */
+const expectFlags = (flags: (string | undefined)[]) =>
+    expect
+        .poll(() =>
+            thumbnails.evaluateAll((elements) =>
+                elements.map(
+                    (element) =>
+                        /Picked|Rejected/.exec(
+                            element
+                                .querySelector('[role="img"]')
+                                ?.getAttribute("aria-label") ?? "",
+                        )?.[0],
+                ),
+            ),
+        )
+        .toEqual(flags);
 
 const toggleSelection = async (index: number) => {
     const thumbnail = thumbnails.nth(index);
@@ -39,9 +58,9 @@ const toggleSelection = async (index: number) => {
     await thumbnail.getByRole("checkbox").click();
 };
 
-const chip = (name: string) =>
+const chip = (name: string, group = "Filter by rating") =>
     page
-        .getByRole("group", { name: "Filter by rating" })
+        .getByRole("group", { name: group })
         .getByRole("button", { name, exact: true });
 
 const sortBy = async (name: string) => {
@@ -174,7 +193,7 @@ test("filters, and selects only the matching photos", async () => {
 
     await chip("4 stars").click();
     await expect(
-        page.getByText("No items here match the rating filter"),
+        page.getByText("No items here match the filter"),
     ).toBeVisible();
     await chip("Unrated").click();
     await expectRatings([0]);
@@ -222,26 +241,104 @@ test("rates in the viewer without moving the photo", async () => {
     await expectRatings([1, 4, 3, 0]);
 });
 
-test("hiding ratings keeps them, and turns off their shortcuts", async () => {
+test("flags selected photos with P, R and U, keeping their ratings", async () => {
+    await page.keyboard.press("p");
+    await expectFlags([undefined, undefined, undefined, undefined]);
+
+    await toggleSelection(0);
+    await toggleSelection(3);
+    await page.keyboard.press("p");
+    await toggleSelection(0);
+    await toggleSelection(1);
+    await page.keyboard.press("r");
+    await expectFlags(["Picked", "Rejected", undefined, "Rejected"]);
+    await toggleSelection(1);
+    await page.keyboard.press("u");
+    await page.keyboard.press("Escape");
+    await expectFlags(["Picked", "Rejected", undefined, undefined]);
+    await expectRatings([1, 4, 3, 0]);
+});
+
+test("flags from the context menu", async () => {
+    await thumbnails.nth(3).click({ button: "right" });
+    const menu = page.getByRole("menu");
+    await menu.getByRole("button", { name: "Pick", exact: true }).click();
+    await expect(menu).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expectFlags(["Picked", "Rejected", undefined, "Picked"]);
+});
+
+test("filters by flag along with rating, and selects the matches", async () => {
+    await chip("Picked", "Filter by flag").click();
+    await expectRatings([1, 0]);
+    await chip("1 star").click();
+    await expectRatings([1]);
+    await expect(page.getByText("1 of 4", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Clear filter" }).click();
+    await expect(thumbnails).toHaveCount(4);
+
+    await chip("Rejected", "Filter by flag").click();
+    await page.getByRole("button", { name: "Select filtered" }).click();
+    await expect(
+        page.getByRole("toolbar", { name: "1 selected" }),
+    ).toBeVisible();
+    // Selecting is all that it does.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Clear filter" }).click();
+    await expect(thumbnails).toHaveCount(4);
+});
+
+test("flags in the viewer", async () => {
+    await thumbnails.nth(1).click();
+    const viewer = page.locator(".pswp");
+    const flag = (name: string) =>
+        viewer.getByRole("button", { name, exact: true });
+    await expect(flag("Reject")).toHaveAttribute("aria-pressed", "true");
+    // The viewer ignores shortcuts until its opening animation ends.
+    await expect(async () => {
+        await page.keyboard.press("p");
+        await expect(flag("Pick")).toHaveAttribute("aria-pressed", "true", {
+            timeout: 500,
+        });
+    }).toPass();
+    await page.keyboard.press("u");
+    await expect(flag("Unflag")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("r");
+    await expect(flag("Reject")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(flag("Unflag")).toHaveAttribute("aria-pressed", "true");
+    await flag("Pick").click();
+    await expect(flag("Pick")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expectFlags(["Picked", "Rejected", "Picked", "Picked"]);
+    await expectRatings([1, 4, 3, 0]);
+});
+
+test("hiding ratings and flags keeps them, and turns off their shortcuts", async () => {
     const toggle = async () => {
         await page.getByRole("button", { name: "Settings" }).click();
         await page.getByText("Preferences", { exact: true }).click();
-        await page.getByRole("switch", { name: "Star ratings" }).click();
+        await page.getByRole("switch", { name: "Ratings and flags" }).click();
         await page.reload();
         await expect(thumbnails).toHaveCount(4);
     };
 
     await toggle();
     await expectRatings([0, 0, 0, 0]);
+    await expectFlags([undefined, undefined, undefined, undefined]);
     await expect(chip("Unrated")).toBeHidden();
     await toggleSelection(3);
     await page.keyboard.press("5");
+    await page.keyboard.press("r");
 
     await toggle();
     await expectRatings([1, 4, 3, 0]);
+    await expectFlags(["Picked", "Rejected", "Picked", "Picked"]);
 });
 
-test("saves ratings in a local database", async ({ desktopApp }) => {
+test("saves ratings and flags in a local database", async ({ desktopApp }) => {
     const userData = await desktopApp.evaluate(
         ({ app }: { app: { getPath: (name: string) => string } }) =>
             app.getPath("userData"),
@@ -250,8 +347,13 @@ test("saves ratings in a local database", async ({ desktopApp }) => {
         readOnly: true,
     });
     const rows = db
-        .prepare("SELECT rating FROM file_metadata ORDER BY rating")
+        .prepare("SELECT rating, flag FROM file_metadata ORDER BY rating")
         .all();
     db.close();
-    expect(rows.map(({ rating }) => rating)).toEqual([1, 3, 4]);
+    expect(rows.map(({ rating, flag }) => [rating, flag])).toEqual([
+        [0, 1],
+        [1, 1],
+        [3, 1],
+        [4, -1],
+    ]);
 });

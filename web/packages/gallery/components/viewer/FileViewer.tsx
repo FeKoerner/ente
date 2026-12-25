@@ -159,10 +159,12 @@ export type FileViewerProps = ModalVisibilityProps & {
     enableComment?: boolean;
     isCommentsFeatureEnabled?: boolean;
     hasSocialActivity?: boolean;
-    /** If present, files can be rated using this control and number keys. */
+    /** If present, files can be rated using this control and its shortcuts. */
     ratingControl?: {
         render: (file: EnteFile) => React.ReactNode;
-        onSetRating: (file: EnteFile, rating: number) => void;
+        /** Return true if the event was a rating shortcut. */
+        onShortcut: (file: EnteFile, event: KeyboardEvent) => boolean;
+        shortcuts: { action: string; shortcut: string }[];
     };
 } & Pick<
         FileInfoProps,
@@ -1404,7 +1406,7 @@ export const FileViewer: React.FC<FileViewerProps> = ({
             shouldShowSocialButtons: shouldShowSocialButtons_,
             shouldIgnoreKeyboardEvent,
             performKeyAction,
-            setRating: ratingControl?.onSetRating,
+            handleRatingShortcut: ratingControl?.onShortcut,
         };
     }
 
@@ -1420,7 +1422,7 @@ export const FileViewer: React.FC<FileViewerProps> = ({
         delegate.shouldShowSocialButtons = shouldShowSocialButtons_;
         delegate.shouldIgnoreKeyboardEvent = shouldIgnoreKeyboardEvent;
         delegate.performKeyAction = performKeyAction;
-        delegate.setRating = ratingControl?.onSetRating;
+        delegate.handleRatingShortcut = ratingControl?.onShortcut;
     }, [
         getFiles,
         isFavorite,
@@ -1977,7 +1979,7 @@ export const FileViewer: React.FC<FileViewerProps> = ({
                 open={openShortcuts}
                 onClose={handleShortcutsClose}
                 {...{ disableDownload, haveUser }}
-                canRate={!!ratingControl}
+                ratingShortcuts={ratingControl?.shortcuts}
             />
         </>
     );
@@ -1986,7 +1988,7 @@ export const FileViewer: React.FC<FileViewerProps> = ({
 type ShortcutsProps = ModalVisibilityProps &
     Pick<FileViewerProps, "disableDownload"> & {
         haveUser: boolean;
-        canRate: boolean;
+        ratingShortcuts: { action: string; shortcut: string }[] | undefined;
     };
 
 const Shortcuts: React.FC<ShortcutsProps> = ({
@@ -1994,7 +1996,7 @@ const Shortcuts: React.FC<ShortcutsProps> = ({
     onClose,
     disableDownload,
     haveUser,
-    canRate,
+    ratingShortcuts,
 }) => (
     <Dialog
         {...{ open, onClose }}
@@ -2041,9 +2043,13 @@ const Shortcuts: React.FC<ShortcutsProps> = ({
             {haveUser && (
                 <Shortcut action={t("toggle_favorite")} shortcut={ut("L")} />
             )}
-            {canRate && (
-                <Shortcut action={t("rating")} shortcut={ut("0 – 5")} />
-            )}
+            {ratingShortcuts?.map(({ action, shortcut }) => (
+                <Shortcut
+                    key={shortcut}
+                    action={action}
+                    shortcut={ut(shortcut)}
+                />
+            ))}
             <Shortcut action={t("view_info")} shortcut={ut("I")} />
             {!disableDownload && (
                 <Shortcut action={t("download")} shortcut={ut("K")} />
