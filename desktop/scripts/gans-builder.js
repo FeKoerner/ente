@@ -11,6 +11,9 @@ const base = load(
 // ente:// links stay with the official app.
 delete base.protocols;
 
+// On macOS, this would replace the app's own icon, which has the same name.
+base.extraFiles[0].filter.push("!icon.icns");
+
 module.exports = {
     ...base,
     appId: "local.gans.photos",
