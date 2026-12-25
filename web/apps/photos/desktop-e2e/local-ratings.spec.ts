@@ -365,6 +365,7 @@ test("filters by Ente's favorites along with rating", async () => {
     await chip("4 stars").click();
     await expectRatings([4]);
     await chip("4 stars").click();
+    await expectRatings([1, 4]);
 
     // A photo that is no longer a favorite stays until the viewer is closed.
     await thumbnails.first().click();
