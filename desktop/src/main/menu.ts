@@ -6,6 +6,7 @@ import {
     shell,
 } from "electron";
 import { allowWindowClose } from "../main";
+import { versionLabel } from "./mod-version";
 import { forceCheckForAppUpdates } from "./services/app-update";
 import { setShouldHideDockIcon, shouldHideDockIcon } from "./services/store";
 import { isFlatpak, isWithoutUpdater } from "./utils/electron";
@@ -40,9 +41,9 @@ export const createApplicationMenu = (mainWindow: BrowserWindow) => {
                               click: handleCheckForUpdates,
                               ...(isWithoutUpdater && {
                                   enabled: false,
-                                  sublabel: "Not available in this build",
+                                  sublabel: `${versionLabel()}, can't update itself`,
                                   toolTip:
-                                      "This copy of Ente was built from source, so it cannot update itself. To update, build the new version and replace the app. Installing the official version would hide your ratings and flags.",
+                                      "This is a modified copy of Ente, built from source, so it cannot update itself. To update, build the new version and replace the app. Installing the official version would hide your ratings and flags.",
                               }),
                           },
                       ]),
