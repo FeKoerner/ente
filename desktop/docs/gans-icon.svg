@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Gans</title>
+  <defs>
+    <path id="goose" d="M206 566C280 616 360 602 450 598C520 595 560 570 550 526C534 456 516 400 529 306A80 80 0 1 1 654 340C642 420 668 482 694 556C728 604 738 650 730 696C714 782 610 820 490 820C330 820 222 730 206 566Z"/>
+    <path id="beak" d="M650 232C706 240 752 268 776 304C782 314 776 324 764 324C724 328 690 330 646 326Z"/>
+    <path id="star" d="M352 299L379 355L441 363L396 406L407 468L352 438L297 468L308 406L263 363L325 355Z"/>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#2F6FED"/>
+  <g fill="#1C1C1C" stroke="#1C1C1C" stroke-width="56" stroke-linejoin="round">
+    <use href="#goose"/>
+    <use href="#beak"/>
+    <use href="#star"/>
+  </g>
+  <use href="#beak" fill="#FF8A1F" stroke="#FF8A1F" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M668 292C704 300 736 304 766 308" fill="none" stroke="#1C1C1C" stroke-width="12" stroke-linecap="round"/>
+  <use href="#goose" fill="#FFF"/>
+  <path d="M356 676C396 762 520 768 588 700" fill="none" stroke="#1C1C1C" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="630" cy="258" r="19" fill="#1C1C1C"/>
+  <circle cx="636" cy="252" r="6" fill="#FFF"/>
+  <use href="#star" fill="#FFB300" stroke="#FFB300" stroke-width="14" stroke-linejoin="round"/>
+</svg>
