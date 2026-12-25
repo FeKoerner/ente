@@ -11,7 +11,7 @@ const enteTempDirPath = async () => {
     const uid = process.getuid?.();
     const result = path.join(
         app.getPath("temp"),
-        uid === undefined ? "ente" : `ente-${uid}`,
+        uid === undefined ? "gans" : `gans-${uid}`,
     );
     await fs.mkdir(result, { recursive: true, mode: 0o700 });
     const stat = await fs.lstat(result);

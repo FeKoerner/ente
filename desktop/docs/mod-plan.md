@@ -4,19 +4,20 @@ A modified version of Ente's macOS desktop app that adds star ratings and pick/r
 
 ## Versions
 
-The app shows two versions, such as "Ente 2.0.0 · Mod 2.5": the version of Ente it is based on, and the version of the mod.
+The app is called Gans. It shows two versions, such as "Ente 2.0.0 · Mod 3.0": the version of Ente it is based on, and the version of the mod.
 
-| Mod   | Adds                                                  | Status  |
-| ----- | ----------------------------------------------------- | ------- |
-| 1     | Star ratings, rating filter and sort, Select filtered | Done    |
-| 2     | Pick, Reject and Unflagged flags, flag filter         | Done    |
-| 2.1   | Include higher toggle, Ente's star shape              | Done    |
-| 2.2   | Invert stars button                                   | Done    |
-| 2.3   | Check for Updates greyed out, with the reason         | Done    |
-| 2.4   | Two-part version                                      | Done    |
-| 2.5   | Favorites filter                                      | Done    |
-| Later | Gans: DMG for a few trusted people                    | Planned |
-| Later | Windows support                                       | Planned |
+| Mod   | Adds                                                   | Status  |
+| ----- | ------------------------------------------------------ | ------- |
+| 1     | Star ratings, rating filter and sort, Select filtered  | Done    |
+| 2     | Pick, Reject and Unflagged flags, flag filter          | Done    |
+| 2.1   | Include higher toggle, Ente's star shape               | Done    |
+| 2.2   | Invert stars button                                    | Done    |
+| 2.3   | Check for Updates greyed out, with the reason          | Done    |
+| 2.4   | Two-part version                                       | Done    |
+| 2.5   | Favorites filter                                       | Done    |
+| 3.0   | Own app: Gans, with its own name, icon and data folder | Done    |
+| Later | Gans: DMG for a few trusted people                     | Planned |
+| Later | Windows support                                        | Planned |
 
 | Branch                        | Based on                             | Use                     |
 | ----------------------------- | ------------------------------------ | ----------------------- |
@@ -71,13 +72,24 @@ They work in the gallery and the viewer. They are ignored in text fields, dialog
 | Mod version                | `desktop/src/main/mod-version.ts`                                                                                     |
 | Tests                      | `desktop/tests/`, `web/apps/photos/tests/local-ratings.test.tsx`, `web/apps/photos/desktop-e2e/local-ratings.spec.ts` |
 
-The database is `local-metadata.db` in the app's data folder, normally `~/Library/Application Support/ente/`. Entries are kept per server, account and file. An older mod can't open a database from a newer schema: it leaves the file untouched and turns ratings off. Mod 1 uses schema 1, and Mod 2 and later use schema 2.
+The database is `local-metadata.db` in the app's data folder, `~/Library/Application Support/Gans/` (`ente/` before Mod 3.0). Entries are kept per server, account and file. An older mod can't open a database from a newer schema: it leaves the file untouched and turns ratings off. Mod 1 uses schema 1, and Mod 2 and later use schema 2.
 
 Replacing the app keeps the database. It exists only on that Mac, so it needs a backup.
 
+## Gans
+
+- Gans uses Ente's servers and a normal Ente account, and can be installed next to the official app. Each app has its own data folder, keychain entry and sign-in.
+- The packaging settings are in `desktop/scripts/gans-builder.js`, on top of Ente's `electron-builder.yml`. Only `npm run build-gans` and `npm run build-gans:dmg` make Gans; Ente's own build commands don't.
+- The icons are in `desktop/build/gans/` and `web/apps/photos/public/images/gans.svg`, made from [gans-icon.svg](gans-icon.svg).
+- The name is changed only in the menus, the window title, the menu bar item, the About panel and the icon in the sidebar. The sign-in and lock screens keep Ente's logo, and texts about the Ente account keep saying Ente.
+- `ente://` links stay with the official app. When signing in with a passkey, return to Gans after the browser step and choose "Check status".
+- Ente's servers see the name Gans in the browser identification (user agent), but not the mod version.
+
+After moving to a new version of Ente, search the menus and titles for new uses of "Ente", and test sign-in, passkeys and the greyed-out update item.
+
 ## Moving to a new version of Ente
 
-The mod can't update itself. Installing the official app hides the ratings and flags, but doesn't delete them.
+The mod can't update itself. The official app doesn't show the ratings and flags.
 
 1. Quit the app and back up `local-metadata.db`.
 2. Create a branch from Ente's release tag, and put the mod's commits on top. `27e1a2ef` is the Ente commit that the development branch starts from. In the commands, replace `X.Y.Z` with the new version.
@@ -90,7 +102,7 @@ The mod can't update itself. Installing the official app hides the ratings and f
     ```
 
 3. Resolve any conflicts, then run the tests.
-4. In `web`, run `npm ci`. In `desktop`, run `npm ci`, `npm run postinstall`, `npm run build-renderer` and `npm run build-main:quick -- --arm64`.
+4. In `web`, run `npm ci`. In `desktop`, run `npm ci`, `npm run postinstall`, `npm run build-renderer` and `npm run build-gans -- --arm64`.
 5. Try the build with a separate data folder, using `--user-data-dir`, before replacing the installed app.
 
 Don't open the same data folder with an older version of Ente than the one that last used it.
@@ -108,14 +120,14 @@ A macOS DMG, downloaded from a GitHub release on the fork. A Windows installer c
 Before the first release:
 
 1. **Test first.** The production version passes its checks on a Mac.
-2. **Own identity.** Use the name Gans and its icon for the app, menu, Dock, menu bar and DMG, with its own app ID and data folder, so that it doesn't replace the official app or use its data. Mention Ente only to say what Gans is based on. Copy `local-metadata.db` over once for existing users of the mod. Check that login, `ente://` links and "Open at login" still work, and don't clash with the official app.
-3. **Updates off.** Installers can include Ente's update settings, which local `--dir` builds don't. Leave them out, so that nobody is offered the official version. The greyed-out update item depends on this too.
+2. **Own identity (done in Mod 3.0).** Still to check on a Mac: sign-in, "Open at login", and running next to the official app.
+3. **Updates off (done in Mod 3.0).** The build leaves out Ente's update settings, so nobody is offered the official version. Check in the DMG that the update item is greyed out.
 4. **No paid signing.** Give the app an ad-hoc signature, which is free, because Apple silicon Macs don't run apps without any signature. macOS still blocks the first start of a downloaded copy. Each person has to allow it once under System Settings, Privacy & Security, and possibly again for new versions. Include these steps in every release, and never tell people to turn off Gatekeeper.
 5. **License.** Ente is under AGPL-3.0. Keep its license and notices, say that the app is modified, and link the exact source commit in each release.
 
 For each release:
 
-1. Build the DMG on a Mac from the production branch, for both Apple silicon and Intel if someone needs it.
+1. Build the DMG on a Mac from the production branch with `npm run build-gans:dmg -- --arm64`, for both Apple silicon and Intel if someone needs it.
 2. Install it on a Mac or user account that has never had the app. Check the first start, the version shown, rating, and a restart.
 3. Tag the commit with both versions, such as `mod-2.5-ente-2.0.0`, and create the GitHub release with the DMG, its SHA-256 checksum, the changes and the source link.
 4. Tell everyone about it, because the app can't update itself. Do this quickly when Ente fixes a security problem.

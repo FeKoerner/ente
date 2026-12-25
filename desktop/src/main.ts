@@ -50,8 +50,6 @@ const main = () => {
 
     initLogging();
     logStartupBanner();
-    registerForEnteLinks();
-
     registerPrivilegedSchemes();
 
     const handleOpenEnteURLEnsuringWindow = (url: string) => {
@@ -139,8 +137,6 @@ const registerPrivilegedSchemes = () => {
     ]);
 };
 
-const registerForEnteLinks = () => app.setAsDefaultProtocolClient("ente");
-
 const handleEnteLinks = (mainWindow: BrowserWindow, url: string) => {
     // Deep links and the bundled renderer deliberately share the ente:// scheme.
     mainWindow.webContents.send("openEnteURL", url);
@@ -153,7 +149,10 @@ const attachProcessHandlers = () => {
 
 const createMainWindow = () => {
     const icon = nativeImage.createFromPath(
-        path.join(isDev ? "build" : process.resourcesPath, "window-icon.png"),
+        path.join(
+            isDev ? "build" : process.resourcesPath,
+            "gans/window-icon.png",
+        ),
     );
     const bounds = windowBounds();
     const themeMode = userPreferences.get("themeMode") ?? "system";
@@ -376,7 +375,7 @@ const openStreetMapUserAgent = (existingUserAgent: string | undefined) => {
 const setupTrayItem = (mainWindow: BrowserWindow) => {
     const iconName =
         process.platform == "darwin"
-            ? "taskbar-icon-Template.png"
+            ? "gans/taskbar-icon-Template.png"
             : "taskbar-icon.png";
     const trayImgPath = path.join(
         isDev ? "build" : process.resourcesPath,
@@ -384,7 +383,7 @@ const setupTrayItem = (mainWindow: BrowserWindow) => {
     );
     const trayIcon = nativeImage.createFromPath(trayImgPath);
     const tray = new Tray(trayIcon);
-    tray.setToolTip("Ente Photos");
+    tray.setToolTip("Gans");
     tray.setContextMenu(createTrayContextMenu(mainWindow));
     if (process.platform === "linux") {
         tray.on("click", () => {
