@@ -10,6 +10,7 @@ import {
     allRatings,
     flagColors,
     hasLocalFilters,
+    invertRatingFilter,
     noLocalFilters,
     pick,
     reject,
@@ -125,6 +126,21 @@ export const RatingBar: React.FC<RatingBarProps> = ({
                     icon={includeHigher ? <CheckRoundedIcon /> : undefined}
                     label={t("include_higher_ratings")}
                     onClick={handleToggleIncludeHigher}
+                />
+                <Chip
+                    size="small"
+                    variant="outlined"
+                    label={t("invert_ratings")}
+                    disabled={
+                        !filters.ratings.length ||
+                        filters.ratings.length == allRatings.length
+                    }
+                    onClick={() =>
+                        setLocalFilters({
+                            ...filters,
+                            ratings: invertRatingFilter(filters.ratings),
+                        })
+                    }
                 />
             </Stack>
             {hasLocalFilters(filters) && (

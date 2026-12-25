@@ -61,6 +61,10 @@ export const toggleRatingFilter = (
                   (includeHigher && rating > 0 && r > rating),
           );
 
+/** The rating filter that shows exactly the files that this one hides. */
+export const invertRatingFilter = (ratings: readonly number[]) =>
+    allRatings.filter((r) => !ratings.includes(r));
+
 /**
  * Narrow files to those matching both the rating and the flag filter, and
  * optionally order them by rating.
