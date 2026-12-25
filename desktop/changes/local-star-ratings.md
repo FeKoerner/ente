@@ -1,1 +1,1 @@
-- Added star ratings on macOS that stay on your Mac. Rate photos with the number keys, and filter, sort or select by rating.
+- Added star ratings and pick/reject flags on macOS that stay on your Mac. Use the number keys, P, R and U, then filter, sort or select by them.

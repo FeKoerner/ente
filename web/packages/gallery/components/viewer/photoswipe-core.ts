@@ -72,8 +72,8 @@ export interface FileViewerPhotoSwipeDelegate<
         action:
             "delete" | "toggle-archive" | "copy" | "toggle-fullscreen" | "help",
     ) => void;
-    // Number keys do nothing unless this is present.
-    setRating?: (file: EnteFile, rating: number) => void;
+    // Return true if the event was a rating shortcut, and has been handled.
+    handleRatingShortcut?: (file: EnteFile, event: KeyboardEvent) => boolean;
 }
 
 export interface FileViewerPhotoSwipeCoreOptions<
@@ -1729,16 +1729,7 @@ export class FileViewerPhotoSwipe<
                 return;
             }
 
-            if (
-                delegate.setRating &&
-                !e.altKey &&
-                !e.ctrlKey &&
-                !e.metaKey &&
-                /^[0-5]$/.test(key)
-            ) {
-                if (!e.repeat) delegate.setRating(currentFile(), Number(key));
-                return;
-            }
+            if (delegate.handleRatingShortcut?.(currentFile(), e)) return;
 
             let cb: (() => void) | undefined;
             if (e.shiftKey) {

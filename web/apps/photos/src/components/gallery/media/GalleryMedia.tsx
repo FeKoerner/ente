@@ -6,14 +6,16 @@ import { SelectedFileOptions } from "@/components/SelectedFileOptions";
 import { RatingBar } from "@/components/ratings/RatingBar";
 import {
     localRatingsSnapshot,
-    setLocalRating,
+    updateLocalMetadata,
     useLocalRatingsSnapshot,
 } from "@/services/local-ratings";
 import { getSelectedFiles } from "@/utils/file";
 import { externalLink } from "@/utils/link";
 import {
-    filterAndSortByRating,
-    type LocalRatings,
+    filterAndSortFiles,
+    noLocalFilters,
+    type LocalMetadata,
+    type LocalMetadataByID,
 } from "@/utils/local-ratings";
 import { Box, Typography } from "@mui/material";
 import { SingleInputDialog } from "ente-base/components/SingleInputDialog";
@@ -81,20 +83,20 @@ const GalleryMediaContent = ({
     const { showNotification } = usePhotosAppContext();
     const localRatings = useLocalRatingsSnapshot();
     const showRatings = localRatings.isReady && localRatings.isVisible;
-    const ratingFilter = showRatings ? localRatings.filter : noRatingFilter;
+    const localFilters = showRatings ? localRatings.filters : noLocalFilters;
     const ratingSort = showRatings ? localRatings.sort : undefined;
     // Rating files in the viewer must not reorder or remove them under it.
-    const [viewerRatings, setViewerRatings] = useState<LocalRatings>();
-    const ratings = viewerRatings ?? localRatings.ratings;
+    const [viewerMetadata, setViewerMetadata] = useState<LocalMetadataByID>();
+    const localMetadata = viewerMetadata ?? localRatings.metadata;
     const files = useMemo(
         () =>
-            filterAndSortByRating(
+            filterAndSortFiles(
                 unratedSource.files,
-                ratings,
-                ratingFilter,
+                localMetadata,
+                localFilters,
                 ratingSort,
             ),
-        [unratedSource.files, ratings, ratingFilter, ratingSort],
+        [unratedSource.files, localMetadata, localFilters, ratingSort],
     );
     // Everything below, including selection, sees only the matching files.
     const source = {
@@ -112,7 +114,7 @@ const GalleryMediaContent = ({
     const viewerOpen = useRef(false);
     const onSetOpenFileViewer = useCallback((open: boolean) => {
         viewerOpen.current = open;
-        setViewerRatings(open ? localRatingsSnapshot().ratings : undefined);
+        setViewerMetadata(open ? localRatingsSnapshot().metadata : undefined);
         setIsFileViewerOpen(open);
     }, []);
     useEffect(
@@ -156,9 +158,9 @@ const GalleryMediaContent = ({
         barMode: source.mode ?? "albums",
     });
     const handleSetRating = useCallback(
-        (fileIDs: number[], rating: number) =>
-            void setLocalRating(fileIDs, rating).catch((e: unknown) => {
-                log.error("Failed to save local rating", e);
+        (fileIDs: number[], change: Partial<LocalMetadata>) =>
+            void updateLocalMetadata(fileIDs, change).catch((e: unknown) => {
+                log.error("Failed to save local rating or flag", e);
                 showNotification({
                     color: "critical",
                     title: t("local_rating_save_failed"),
@@ -166,10 +168,10 @@ const GalleryMediaContent = ({
             }),
         [showNotification],
     );
-    const handleRateSelected = (rating: number) =>
+    const handleRateSelected = (change: Partial<LocalMetadata>) =>
         handleSetRating(
             getSelectedFiles(selected, files).map(({ id }) => id),
-            rating,
+            change,
         );
     const selectAll = useSelectionShortcuts({
         source,
@@ -332,8 +334,6 @@ const GalleryMediaContent = ({
         </>
     );
 };
-const noRatingFilter: readonly number[] = [];
-
 const createAppDownloadFooter = (): FileListHeaderOrFooter => ({
     component: (
         <Typography

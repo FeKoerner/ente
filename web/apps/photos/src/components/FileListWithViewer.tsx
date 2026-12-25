@@ -4,6 +4,7 @@ import { ViewerRating } from "@/components/ratings/RatingStars";
 import { downloadAndSaveFiles } from "@/services/save";
 import { uploadManager } from "@/services/upload-manager";
 import { fileTimelineDateString } from "@/utils/file";
+import { localMetadataChangeForKeyEvent } from "@/utils/local-ratings";
 import { styled } from "@mui/material";
 import type { AddSaveGroup } from "ente-gallery/components/utils/save-groups";
 import {
@@ -201,11 +202,20 @@ export const FileListWithViewer: React.FC<FileListWithViewerProps> = ({
                 render: ({ id }: EnteFile) => (
                     <ViewerRating
                         fileID={id}
-                        onChange={(rating) => onSetRating([id], rating)}
+                        onChange={(change) => onSetRating([id], change)}
                     />
                 ),
-                onSetRating: ({ id }: EnteFile, rating: number) =>
-                    onSetRating([id], rating),
+                onShortcut: ({ id }: EnteFile, event: KeyboardEvent) => {
+                    const change = localMetadataChangeForKeyEvent(event);
+                    if (change && !event.repeat) onSetRating([id], change);
+                    return !!change;
+                },
+                shortcuts: [
+                    { action: t("rating"), shortcut: "0 – 5" },
+                    { action: t("flag_pick"), shortcut: "P" },
+                    { action: t("flag_reject"), shortcut: "R" },
+                    { action: t("flag_unflag"), shortcut: "U" },
+                ],
             },
         [onSetRating],
     );

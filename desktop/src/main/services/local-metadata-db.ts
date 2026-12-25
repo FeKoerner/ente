@@ -1,12 +1,20 @@
 // Keep this module free of Electron imports so that tests can run it in Node.
 import { DatabaseSync } from "node:sqlite";
 
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 /** File IDs are unique only within a server, so the server is part of the key. */
 export interface LocalMetadataAccount {
     server: string;
     userID: number;
+}
+
+/** A rating of 0 is unrated. A flag is 1 (pick), -1 (reject) or 0 (none). */
+export type LocalMetadataEntry = [fileID: number, rating: number, flag: number];
+
+export interface LocalMetadataChange {
+    rating?: number | null | undefined;
+    flag?: number | null | undefined;
 }
 
 export class LocalMetadataDB {
@@ -27,48 +35,50 @@ export class LocalMetadataDB {
         this.db = db;
     }
 
-    ratings({
-        server,
-        userID,
-    }: LocalMetadataAccount): [fileID: number, rating: number][] {
+    metadata({ server, userID }: LocalMetadataAccount): LocalMetadataEntry[] {
         return this.db
             .prepare(
-                "SELECT file_id, rating FROM file_metadata WHERE server = ? AND user_id = ?",
+                "SELECT file_id, rating, flag FROM file_metadata WHERE server = ? AND user_id = ?",
             )
             .all(server, userID)
-            .map((row) => [Number(row.file_id), Number(row.rating)]);
+            .map((row) => [
+                Number(row.file_id),
+                Number(row.rating),
+                Number(row.flag),
+            ]);
     }
 
-    /** A rating of 0 clears it. Either all of the files are updated or none. */
-    setRating(
+    /**
+     * Set the rating, the flag, or both, leaving the omitted one as it is.
+     * Either all of the files are updated or none.
+     */
+    update(
         { server, userID }: LocalMetadataAccount,
         fileIDs: number[],
-        rating: number,
+        { rating = null, flag = null }: LocalMetadataChange,
     ) {
-        this.transaction(() => {
-            if (rating == 0) {
-                const remove = this.db.prepare(
-                    "DELETE FROM file_metadata WHERE server = ? AND user_id = ? AND file_id = ?",
-                );
-                for (const id of fileIDs) remove.run(server, userID, id);
-            } else {
-                const upsert = this.db.prepare(
-                    `INSERT INTO file_metadata (server, user_id, file_id, rating)
-                     VALUES (?, ?, ?, ?)
-                     ON CONFLICT DO UPDATE SET rating = excluded.rating`,
-                );
-                for (const id of fileIDs)
-                    upsert.run(server, userID, id, rating);
+        inTransaction(this.db, () => {
+            const upsert = this.db.prepare(
+                `INSERT INTO file_metadata (server, user_id, file_id, rating, flag)
+                 VALUES (:server, :userID, :id, coalesce(:rating, 0), coalesce(:flag, 0))
+                 ON CONFLICT DO UPDATE SET
+                    rating = coalesce(:rating, rating),
+                    flag = coalesce(:flag, flag)`,
+            );
+            const removeIfEmpty = this.db.prepare(
+                `DELETE FROM file_metadata
+                 WHERE server = ? AND user_id = ? AND file_id = ?
+                    AND rating = 0 AND flag = 0`,
+            );
+            for (const id of fileIDs) {
+                upsert.run({ server, userID, id, rating, flag });
+                removeIfEmpty.run(server, userID, id);
             }
         });
     }
 
     close() {
         this.db.close();
-    }
-
-    private transaction(f: () => void) {
-        inTransaction(this.db, f);
     }
 }
 
@@ -95,15 +105,25 @@ const migrate = (db: DatabaseSync) => {
         );
 
     inTransaction(db, () => {
+        // Version 1 had only ratings, and did not allow unrated rows.
+        if (version == 1)
+            db.exec("ALTER TABLE file_metadata RENAME TO file_metadata_v1");
         db.exec(`
             CREATE TABLE file_metadata (
                 server  TEXT    NOT NULL,
                 user_id INTEGER NOT NULL,
                 file_id INTEGER NOT NULL,
-                rating  INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+                rating  INTEGER NOT NULL CHECK (rating BETWEEN 0 AND 5),
+                flag    INTEGER NOT NULL CHECK (flag BETWEEN -1 AND 1),
                 PRIMARY KEY (server, user_id, file_id)
             ) STRICT, WITHOUT ROWID;
-            PRAGMA user_version = ${schemaVersion};
         `);
+        if (version == 1)
+            db.exec(`
+                INSERT INTO file_metadata (server, user_id, file_id, rating, flag)
+                SELECT server, user_id, file_id, rating, 0 FROM file_metadata_v1;
+                DROP TABLE file_metadata_v1;
+            `);
+        db.exec(`PRAGMA user_version = ${schemaVersion}`);
     });
 };

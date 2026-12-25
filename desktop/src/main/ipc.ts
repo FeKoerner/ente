@@ -45,9 +45,9 @@ import {
 import { convertToJPEG, generateImageThumbnail } from "./services/image";
 import {
     isLocalOrganizationVisible,
-    localRatings,
+    localMetadata,
     setLocalOrganizationVisible,
-    setLocalRating,
+    updateLocalMetadata,
 } from "./services/local-metadata";
 import { logout } from "./services/logout";
 import {
@@ -297,19 +297,19 @@ export const attachIPCHandlers = () => {
     handle("clearPendingUploads", () => clearPendingUploads());
 
     if (process.platform == "darwin") {
-        handle("localRatings", (_, server: unknown, userID: unknown) =>
-            localRatings(server, userID),
+        handle("localMetadata", (_, server: unknown, userID: unknown) =>
+            localMetadata(server, userID),
         );
 
         handle(
-            "setLocalRating",
+            "updateLocalMetadata",
             (
                 _,
                 server: unknown,
                 userID: unknown,
                 fileIDs: unknown,
-                rating: unknown,
-            ) => setLocalRating(server, userID, fileIDs, rating),
+                change: unknown,
+            ) => updateLocalMetadata(server, userID, fileIDs, change),
         );
 
         handle("isLocalOrganizationVisible", () =>

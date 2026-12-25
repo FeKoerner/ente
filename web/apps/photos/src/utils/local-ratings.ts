@@ -1,6 +1,26 @@
 import type { EnteFile } from "ente-media/file";
 
-export type LocalRatings = ReadonlyMap<number, number>;
+/** The rating and flag of a file. They are independent of each other. */
+export interface LocalMetadata {
+    /** From 1 to 5, or 0 if unrated. */
+    rating: number;
+    flag: LocalFlag;
+}
+
+export type LocalFlag = typeof pick | typeof reject | typeof unflagged;
+
+export const pick = 1;
+export const reject = -1;
+export const unflagged = 0;
+
+export const allFlags = [pick, reject, unflagged] as const;
+
+export const flagColors = { [pick]: "#4cd964", [reject]: "#ff6259" };
+
+/** Has only the files that have a rating or a flag. */
+export type LocalMetadataByID = ReadonlyMap<number, LocalMetadata>;
+
+export const noLocalMetadata: LocalMetadata = { rating: 0, flag: unflagged };
 
 export type RatingSort = "highest" | "lowest";
 
@@ -9,46 +29,90 @@ export const maxRating = 5;
 /** Unrated (0) followed by each number of stars. */
 export const allRatings = [0, 1, 2, 3, 4, 5];
 
+export interface LocalFilters {
+    /** The ratings to show; empty to show all. */
+    ratings: readonly number[];
+    /** The flags to show; empty to show all. */
+    flags: readonly LocalFlag[];
+}
+
+export const noLocalFilters: LocalFilters = { ratings: [], flags: [] };
+
+export const hasLocalFilters = ({ ratings, flags }: LocalFilters) =>
+    ratings.length > 0 || flags.length > 0;
+
 /**
- * Narrow files to those having one of the given ratings (all if there are
- * none), and optionally order them by rating.
+ * Narrow files to those matching both the rating and the flag filter, and
+ * optionally order them by rating.
  *
  * Files with the same rating retain their existing order, so the result is
  * deterministic for a given view.
  */
-export const filterAndSortByRating = (
+export const filterAndSortFiles = (
     files: EnteFile[],
-    ratings: LocalRatings,
-    filter: readonly number[],
+    metadata: LocalMetadataByID,
+    filters: LocalFilters,
     sort: RatingSort | undefined,
 ) => {
-    const ratingOf = ({ id }: EnteFile) => ratings.get(id) ?? 0;
-    const matching = filter.length
-        ? files.filter((file) => filter.includes(ratingOf(file)))
+    const of = ({ id }: EnteFile) => metadata.get(id) ?? noLocalMetadata;
+    const { ratings, flags } = filters;
+    const matching = hasLocalFilters(filters)
+        ? files.filter((file) => {
+              const { rating, flag } = of(file);
+              return (
+                  (!ratings.length || ratings.includes(rating)) &&
+                  (!flags.length || flags.includes(flag))
+              );
+          })
         : files;
     if (!sort) return matching;
     const direction = sort == "highest" ? -1 : 1;
-    return matching.toSorted((a, b) => direction * (ratingOf(a) - ratingOf(b)));
+    return matching.toSorted(
+        (a, b) => direction * (of(a).rating - of(b).rating),
+    );
 };
 
-/** The rating shared by all the files, or 0 if they differ. */
-export const commonRating = (fileIDs: number[], ratings: LocalRatings) => {
-    const rating = ratings.get(fileIDs[0]!) ?? 0;
-    return fileIDs.every((id) => (ratings.get(id) ?? 0) == rating) ? rating : 0;
+/** The rating and flag shared by all the files, undefined where they differ. */
+export const commonLocalMetadata = (
+    fileIDs: number[],
+    metadata: LocalMetadataByID,
+): Partial<LocalMetadata> => {
+    const [first = noLocalMetadata, ...rest] = fileIDs.map(
+        (id) => metadata.get(id) ?? noLocalMetadata,
+    );
+    return {
+        rating: rest.every(({ rating }) => rating == first.rating)
+            ? first.rating
+            : undefined,
+        flag: rest.every(({ flag }) => flag == first.flag)
+            ? first.flag
+            : undefined,
+    };
+};
+
+const flagForKey: Partial<Record<string, LocalFlag>> = {
+    p: pick,
+    r: reject,
+    u: unflagged,
 };
 
 /**
- * The rating for a number key, or undefined for other keys.
+ * The change made by a number key or by P, R and U; undefined for other keys.
  *
- * Shift is deliberately allowed because some layouts, like French, need it to
- * type digits. Where they don't, it changes the key to something else.
+ * Shift is deliberately allowed for numbers because some layouts, like French,
+ * need it to type digits. Where they don't, it changes the key to something
+ * else.
  */
-export const ratingForKeyEvent = (
-    event: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey">,
-) =>
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    /^[0-5]$/.test(event.key)
-        ? Number(event.key)
-        : undefined;
+export const localMetadataChangeForKeyEvent = ({
+    key,
+    altKey,
+    ctrlKey,
+    metaKey,
+    shiftKey,
+}: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">):
+    Partial<LocalMetadata> | undefined => {
+    if (altKey || ctrlKey || metaKey) return undefined;
+    if (/^[0-5]$/.test(key)) return { rating: Number(key) };
+    const flag = shiftKey ? undefined : flagForKey[key.toLowerCase()];
+    return flag === undefined ? undefined : { flag };
+};
