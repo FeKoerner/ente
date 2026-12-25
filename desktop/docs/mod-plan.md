@@ -1,0 +1,114 @@
+# Local ratings mod: plan
+
+A modified version of Ente's macOS desktop app that adds star ratings and pick/reject flags for organizing photos. They are stored only on the Mac, are never sent to Ente, and are separate from Ente's favorites.
+
+## Versions
+
+The app shows two versions, such as "Ente 2.0.0 · Mod 2.5": the version of Ente it is based on, and the version of the mod.
+
+| Mod   | Adds                                                  | Status  |
+| ----- | ----------------------------------------------------- | ------- |
+| 1     | Star ratings, rating filter and sort, Select filtered | Done    |
+| 2     | Pick, Reject and Unflagged flags, flag filter         | Done    |
+| 2.1   | Include higher toggle, Ente's star shape              | Done    |
+| 2.2   | Invert stars button                                   | Done    |
+| 2.3   | Check for Updates greyed out, with the reason         | Done    |
+| 2.4   | Two-part version                                      | Done    |
+| 2.5   | Favorites filter                                      | Done    |
+| Later | Windows support                                       | Planned |
+
+| Branch                        | Based on                             | Use                     |
+| ----------------------------- | ------------------------------------ | ----------------------- |
+| `claude/quirky-edison-ykngoi` | Ente's development code (2.0.2-beta) | Development and testing |
+| `ratings-2.0.0`               | Ente's stable 2.0.0 release          | Production              |
+
+Everything has been tested on Linux only. The packaged macOS app still has to be checked on a Mac.
+
+## Decisions
+
+- **macOS only.** The API is exposed only on macOS. Web, Windows, Linux and mobile don't change.
+- **Storage** uses `node:sqlite`, which is built into Electron, so there is no new dependency.
+- Ratings and flags survive logout and return when the same account logs back in.
+- Hiding the UI also turns off its shortcuts, filters and sorting. It is shown by default.
+- While the viewer is open, the filtered list and its order stay fixed. Deleted photos still leave the list.
+- Filters and sort carry over between albums and reset when the app restarts.
+- An edited copy or re-upload is a new file to Ente, so it starts unrated and unflagged.
+- In the gallery, keys act on the selected items. With nothing selected, they do nothing.
+- The map, feed and large-file cleanup views are not included.
+- Nothing in the mod deletes photos.
+
+## Shortcuts
+
+| Key    | Action           |
+| ------ | ---------------- |
+| 1 to 5 | Rate             |
+| 0      | Clear the rating |
+| P      | Pick             |
+| R      | Reject           |
+| U      | Unflag           |
+
+They work in the gallery and the viewer. They are ignored in text fields, dialogs and menus, and together with Cmd, Ctrl or Option. X is unchanged: Archive in the viewer, nothing in the gallery.
+
+## Filter bar
+
+- **Favorites** shows only Ente's favorites in the current view. It only reads them.
+- **Picked, Rejected, Unflagged** and **Unrated, 1 to 5** can each be combined freely. A photo has to match every kind of filter that is in use.
+- **Include higher** (on by default, saved): switching a star on also switches on all higher stars. Switching one off affects only that star. Flipping the toggle doesn't change the current filter.
+- **Invert stars** swaps the selected ratings, including Unrated. It is disabled when none or all are selected.
+- **Select filtered** uses Ente's own selection on the filtered list, including items that are not scrolled into view.
+- **Sort by rating** keeps the view's order for equal ratings, and turns off date headings.
+
+## Where things are
+
+| What                       | Where                                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Database                   | `desktop/src/main/services/local-metadata-db.ts`                                                                      |
+| Bridge to the app          | `localOrganization` in `ipc.ts`, `preload.ts` and `web/packages/base/types/ipc.ts`                                    |
+| State                      | `web/apps/photos/src/services/local-ratings.ts`                                                                       |
+| Filter, sort and key logic | `web/apps/photos/src/utils/local-ratings.ts`                                                                          |
+| UI                         | `web/apps/photos/src/components/ratings/`                                                                             |
+| Mod version                | `desktop/src/main/mod-version.ts`                                                                                     |
+| Tests                      | `desktop/tests/`, `web/apps/photos/tests/local-ratings.test.tsx`, `web/apps/photos/desktop-e2e/local-ratings.spec.ts` |
+
+The database is `local-metadata.db` in the app's data folder, normally `~/Library/Application Support/ente/`. Entries are kept per server, account and file. An older mod can't open a database from a newer schema: it leaves the file untouched and turns ratings off. Mod 1 uses schema 1, and Mod 2 and later use schema 2.
+
+Replacing the app keeps the database. It exists only on that Mac, so it needs a backup.
+
+## Moving to a new version of Ente
+
+The mod can't update itself. Installing the official app hides the ratings and flags, but doesn't delete them.
+
+1. Quit the app and back up `local-metadata.db`.
+2. Create a branch from Ente's release tag, and put the mod's commits on top. `27e1a2ef` is the Ente commit that the development branch starts from. In the commands, replace `X.Y.Z` with the new version.
+
+    ```sh
+    git fetch origin
+    git fetch https://github.com/ente/ente tag photos-desktop-vX.Y.Z --no-tags
+    git switch -c ratings-X.Y.Z photos-desktop-vX.Y.Z
+    git cherry-pick 27e1a2ef..origin/claude/quirky-edison-ykngoi
+    ```
+
+3. Resolve any conflicts, then run the tests.
+4. In `web`, run `npm ci`. In `desktop`, run `npm ci`, `npm run postinstall`, `npm run build-renderer` and `npm run build-main:quick -- --arm64`.
+5. Try the build with a separate data folder, using `--user-data-dir`, before replacing the installed app.
+
+Don't open the same data folder with an older version of Ente than the one that last used it.
+
+Change `modVersion` only when the mod itself changes. Don't add it to the version in `package.json`, which is sent to Ente and used when checking for updates.
+
+The 2.0.0 branch differs slightly: the update item is adapted to that version, and the desktop end-to-end test is left out because its fixture doesn't exist there. The commits up to Mod 2.3 were tried on the 2.0.1 release candidate and applied without conflicts.
+
+## Later: Windows
+
+- Switch the feature on for Windows in `preload.ts` and `ipc.ts`. The database code doesn't depend on the platform.
+- Adapt the texts that say "Mac", and explain missing updates in local Windows builds.
+- Check the shortcuts with Ctrl instead of Cmd, and with different keyboard layouts.
+- Build and test on a Windows PC, x64 first, including the installer and a restart.
+- Keep the database safe: Ente's Windows uninstaller is set to delete the app's data. Check what happens during an update.
+- Ratings stay separate on each computer. Moving them would need an export and import.
+
+## Not included
+
+- Capture-date and filename sorting.
+- Any new way to delete, or any extra confirmation.
+- Syncing or exporting ratings and flags.
