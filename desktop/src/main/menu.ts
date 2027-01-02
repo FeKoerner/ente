@@ -6,7 +6,7 @@ import {
     shell,
 } from "electron";
 import { allowWindowClose } from "../main";
-import { versionLabel } from "./mod-version";
+import { versionLabel } from "./gans-version";
 import { forceCheckForAppUpdates } from "./services/app-update";
 import { setShouldHideDockIcon, shouldHideDockIcon } from "./services/store";
 import { isFlatpak, isWithoutUpdater } from "./utils/electron";
