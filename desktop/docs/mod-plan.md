@@ -4,7 +4,7 @@ A modified version of Ente's macOS desktop app that adds star ratings and pick/r
 
 ## Versions
 
-The app is called Gans. It shows two versions, such as "Ente 2.0.0 · Mod 3.0": the version of Ente it is based on, and the version of the mod.
+The app is called Gans. It shows two versions, such as "Ente 2.0.1 · Mod 3.0": the version of Ente it is based on, and the version of the mod.
 
 | Mod   | Adds                                                   | Status  |
 | ----- | ------------------------------------------------------ | ------- |
@@ -19,12 +19,13 @@ The app is called Gans. It shows two versions, such as "Ente 2.0.0 · Mod 3.0": 
 | Later | Gans: DMG for a few trusted people                     | Built   |
 | Later | Windows support                                        | Planned |
 
-| Branch                        | Based on                             | Use                     |
-| ----------------------------- | ------------------------------------ | ----------------------- |
-| `claude/quirky-edison-ykngoi` | Ente's development code (2.0.2-beta) | Development and testing |
-| `ratings-2.0.0`               | Ente's stable 2.0.0 release          | Production              |
+| Branch                        | Based on                             | Use                               |
+| ----------------------------- | ------------------------------------ | --------------------------------- |
+| `claude/quirky-edison-ykngoi` | Ente's development code (2.0.2-beta) | Development and testing           |
+| `ratings-2.0.1`               | Ente's stable 2.0.1 release          | Production, once checked on a Mac |
+| `ratings-2.0.0`               | Ente's stable 2.0.0 release          | Previous version                  |
 
-The automated tests run on Linux. The Gans DMG (Mod 3.0 on Ente 2.0.0, Apple silicon) was built and opened on a Mac. A downloaded copy on another Mac hasn't been tried yet.
+The automated tests run on Linux. The Gans DMG (Mod 3.0 on Ente 2.0.0, Apple silicon) was built and opened on a Mac. The version on Ente 2.0.1 still has to be built and checked on a Mac. A downloaded copy on another Mac hasn't been tried yet.
 
 ## Decisions
 
@@ -109,7 +110,7 @@ Don't open the same data folder with an older version of Ente than the one that 
 
 Change `modVersion` only when the mod itself changes. Don't add it to the version in `package.json`, which is sent to Ente and used when checking for updates.
 
-The 2.0.0 branch differs slightly: the update item is adapted to that version, and the desktop end-to-end test is left out because its fixture doesn't exist there. The commits up to Mod 2.3 were tried on the 2.0.1 release candidate and applied without conflicts.
+The 2.0.0 branch differs slightly: the update item is adapted to that version, and the desktop end-to-end test is left out because its fixture doesn't exist there. On 2.0.1, all commits applied without conflicts, and the end-to-end test runs there.
 
 ## Later: sharing with a few trusted people
 
