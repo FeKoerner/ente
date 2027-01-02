@@ -19,13 +19,13 @@ The app is called Gans. It shows two versions, such as "Ente 2.0.1 · Mod 3.0": 
 | Later | Gans: DMG for a few trusted people                     | Built   |
 | Later | Windows support                                        | Planned |
 
-| Branch                        | Based on                             | Use                               |
-| ----------------------------- | ------------------------------------ | --------------------------------- |
-| `claude/quirky-edison-ykngoi` | Ente's development code (2.0.2-beta) | Development and testing           |
-| `ratings-2.0.1`               | Ente's stable 2.0.1 release          | Production, once checked on a Mac |
-| `ratings-2.0.0`               | Ente's stable 2.0.0 release          | Previous version                  |
+| Branch                        | Based on                             | Use                     |
+| ----------------------------- | ------------------------------------ | ----------------------- |
+| `claude/quirky-edison-ykngoi` | Ente's development code (2.0.2-beta) | Development and testing |
+| `ratings-2.0.1`               | Ente's stable 2.0.1 release          | Production              |
+| `ratings-2.0.0`               | Ente's stable 2.0.0 release          | Previous version        |
 
-The automated tests run on Linux. The Gans DMG (Mod 3.0 on Ente 2.0.0, Apple silicon) was built and opened on a Mac. The version on Ente 2.0.1 still has to be built and checked on a Mac. A downloaded copy on another Mac hasn't been tried yet.
+The automated tests run on Linux. The Gans DMGs (Mod 3.0 on Ente 2.0.0 and 2.0.1, Apple silicon) were built and opened on a Mac. A downloaded copy on another Mac hasn't been tried yet.
 
 ## Decisions
 
