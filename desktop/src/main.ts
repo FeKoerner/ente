@@ -21,7 +21,7 @@ import {
 } from "./main/ipc";
 import log, { initLogging } from "./main/log";
 import { createApplicationMenu, createTrayContextMenu } from "./main/menu";
-import { modVersion, setAboutPanelVersion } from "./main/mod-version";
+import { gansVersion, setAboutPanelVersion } from "./main/gans-version";
 import { registerRendererProtocol, rendererURL } from "./main/renderer";
 import { setupAutoUpdater } from "./main/services/app-update";
 import autoLauncher from "./main/services/auto-launcher";
@@ -110,7 +110,7 @@ const main = () => {
 
 const logStartupBanner = () => {
     const version = isDev ? "dev" : app.getVersion();
-    log.info(`Starting ente-photos-desktop ${version}, Mod ${modVersion}`);
+    log.info(`Starting ente-photos-desktop ${version}, Gans ${gansVersion}`);
 
     const platform = process.platform;
     const osRelease = os.release();

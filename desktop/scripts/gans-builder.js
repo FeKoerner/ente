@@ -14,8 +14,16 @@ delete base.protocols;
 // On macOS, this would replace the app's own icon, which has the same name.
 base.extraFiles[0].filter.push("!icon.icns");
 
+const gansVersion = /gansVersion = "([\d.]+)"/.exec(
+    readFileSync(path.join(__dirname, "../src/main/gans-version.ts"), "utf8"),
+)?.[1];
+if (!gansVersion) throw new Error("Could not find the version of Gans");
+
 module.exports = {
     ...base,
+    // ${version} is the version of Ente.
+    artifactName: `Gans-${gansVersion}-Ente-\${version}-\${arch}.\${ext}`,
+    dmg: { title: `Gans ${gansVersion} - Ente \${version}` },
     appId: "local.gans.photos",
     productName: "Gans",
     extraMetadata: {

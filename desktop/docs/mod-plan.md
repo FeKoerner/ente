@@ -1,12 +1,22 @@
-# Local ratings mod: plan
+# Gans: plan
 
 A modified version of Ente's macOS desktop app that adds star ratings and pick/reject flags for organizing photos. They are stored only on the Mac, are never sent to Ente, and are separate from Ente's favorites.
 
 ## Versions
 
-The app is called Gans. It shows two versions, such as "Ente 2.0.1 · Mod 3.0": the version of Ente it is based on, and the version of the mod.
+The app is called Gans. It always shows two versions, such as "Gans 3.1 · Ente 2.0.1": its own, and the version of Ente it is based on.
 
-| Mod   | Adds                                                   | Status  |
+| Where             | Name                                       |
+| ----------------- | ------------------------------------------ |
+| About Gans        | Version 3.1 (Ente 2.0.1)                   |
+| DMG               | `Gans-3.1-Ente-2.0.1-arm64.dmg`            |
+| Release title     | Gans 3.1 (based on Ente 2.0.1)             |
+| Tag               | `gans-3.1-ente-2.0.1`                      |
+| Production branch | `gans-ente-X.Y.Z` for new versions of Ente |
+
+Gans's version goes up whenever Gans itself changes: 3.1 to 3.2 for a feature or fix, 3.x to 4.0 for a big change. When only Ente's version changes, it stays the same. Up to 3.0, it was called "Mod", and the DMGs, tags (`mod-3.0-ente-X.Y.Z`) and branches (`ratings-X.Y.Z`) were named differently. Those names stay, so that links keep working.
+
+| Gans  | Adds                                                   | Status  |
 | ----- | ------------------------------------------------------ | ------- |
 | 1     | Star ratings, rating filter and sort, Select filtered  | Done    |
 | 2     | Pick, Reject and Unflagged flags, flag filter          | Done    |
@@ -16,6 +26,7 @@ The app is called Gans. It shows two versions, such as "Ente 2.0.1 · Mod 3.0": 
 | 2.4   | Two-part version                                       | Done    |
 | 2.5   | Favorites filter                                       | Done    |
 | 3.0   | Own app: Gans, with its own name, icon and data folder | Done    |
+| 3.1   | New names with both versions                           | Done    |
 | Later | Gans: DMG for a few trusted people                     | Built   |
 | Later | Windows support                                        | Planned |
 
@@ -25,7 +36,7 @@ The app is called Gans. It shows two versions, such as "Ente 2.0.1 · Mod 3.0": 
 | `ratings-2.0.1`               | Ente's stable 2.0.1 release          | Production              |
 | `ratings-2.0.0`               | Ente's stable 2.0.0 release          | Previous version        |
 
-The automated tests run on Linux. The Gans DMGs (Mod 3.0 on Ente 2.0.0 and 2.0.1, Apple silicon) were built and opened on a Mac. A downloaded copy on another Mac hasn't been tried yet.
+The automated tests run on Linux. The Gans DMGs (3.0 on Ente 2.0.0 and 2.0.1, Apple silicon) were built and opened on a Mac. A downloaded copy on another Mac hasn't been tried yet.
 
 ## Decisions
 
@@ -70,10 +81,10 @@ They work in the gallery and the viewer. They are ignored in text fields, dialog
 | State                      | `web/apps/photos/src/services/local-ratings.ts`                                                                       |
 | Filter, sort and key logic | `web/apps/photos/src/utils/local-ratings.ts`                                                                          |
 | UI                         | `web/apps/photos/src/components/ratings/`                                                                             |
-| Mod version                | `desktop/src/main/mod-version.ts`                                                                                     |
+| Gans's version             | `desktop/src/main/gans-version.ts`                                                                                    |
 | Tests                      | `desktop/tests/`, `web/apps/photos/tests/local-ratings.test.tsx`, `web/apps/photos/desktop-e2e/local-ratings.spec.ts` |
 
-The database is `local-metadata.db` in the app's data folder, `~/Library/Application Support/Gans/` (`ente/` before Mod 3.0). Entries are kept per server, account and file. An older mod can't open a database from a newer schema: it leaves the file untouched and turns ratings off. Mod 1 uses schema 1, and Mod 2 and later use schema 2.
+The database is `local-metadata.db` in the app's data folder, `~/Library/Application Support/Gans/` (`ente/` before 3.0). Entries are kept per server, account and file. An older version can't open a database from a newer schema: it leaves the file untouched and turns ratings off. Version 1 uses schema 1, and version 2 and later use schema 2.
 
 Replacing the app keeps the database. It exists only on that Mac, so it needs a backup.
 
@@ -98,7 +109,7 @@ The mod can't update itself. The official app doesn't show the ratings and flags
     ```sh
     git fetch origin
     git fetch https://github.com/ente/ente tag photos-desktop-vX.Y.Z --no-tags
-    git switch -c ratings-X.Y.Z photos-desktop-vX.Y.Z
+    git switch -c gans-ente-X.Y.Z photos-desktop-vX.Y.Z
     git cherry-pick 27e1a2ef..origin/claude/quirky-edison-ykngoi
     ```
 
@@ -108,7 +119,7 @@ The mod can't update itself. The official app doesn't show the ratings and flags
 
 Don't open the same data folder with an older version of Ente than the one that last used it.
 
-Change `modVersion` only when the mod itself changes. Don't add it to the version in `package.json`, which is sent to Ente and used when checking for updates.
+Change `gansVersion` only when Gans itself changes. Don't add it to the version in `package.json`, which is sent to Ente and used when checking for updates.
 
 The 2.0.0 branch differs slightly: the update item is adapted to that version, and the desktop end-to-end test is left out because its fixture doesn't exist there. On 2.0.1, all commits applied without conflicts, and the end-to-end test runs there.
 
@@ -121,8 +132,8 @@ A macOS DMG, downloaded from a GitHub release on the fork. A Windows installer c
 Before the first release:
 
 1. **Test first.** The production version passes its checks on a Mac.
-2. **Own identity (done in Mod 3.0).** Still to check on a Mac: sign-in, "Open at login", and running next to the official app.
-3. **Updates off (done in Mod 3.0).** The build leaves out Ente's update settings, so nobody is offered the official version. Check in the DMG that the update item is greyed out.
+2. **Own identity (done in 3.0).** Still to check on a Mac: sign-in, "Open at login", and running next to the official app.
+3. **Updates off (done in 3.0).** The build leaves out Ente's update settings, so nobody is offered the official version. Check in the DMG that the update item is greyed out.
 4. **No paid signing.** Give the app an ad-hoc signature, which is free, because Apple silicon Macs don't run apps without any signature. macOS still blocks the first start of a downloaded copy. Each person has to allow it once under System Settings, Privacy & Security, and possibly again for new versions. Include these steps in every release, and never tell people to turn off Gatekeeper.
 5. **License.** Ente is under AGPL-3.0. Keep its license and notices, say that the app is modified, and link the exact source commit in each release.
 
@@ -130,7 +141,7 @@ For each release:
 
 1. Build the DMG on a Mac from the production branch with `npm run build-gans:dmg -- --arm64`, for both Apple silicon and Intel if someone needs it.
 2. Install it on a Mac or user account that has never had the app. Check the first start, the version shown, rating, and a restart.
-3. Tag the commit with both versions, such as `mod-2.5-ente-2.0.0`, and create the GitHub release with the DMG, its SHA-256 checksum, the changes and the source link.
+3. Tag the commit with both versions, such as `gans-3.1-ente-2.0.1`, and create the GitHub release with the DMG, its SHA-256 checksum, the changes and the source link.
 4. Tell everyone about it, because the app can't update itself. Do this quickly when Ente fixes a security problem.
 
 Tell people that ratings and flags stay on their own Mac and need a backup, that Ente doesn't support this version, and that everything else, such as deleting photos, affects their real Ente account.
